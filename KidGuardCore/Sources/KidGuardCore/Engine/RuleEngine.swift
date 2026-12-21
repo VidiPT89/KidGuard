@@ -73,7 +73,7 @@ public struct RuleEngine: Sendable {
         let state: RuleStatus.State
         if let pause = rules.pause, pause.isActive(at: now) {
             state = .paused(until: pause.until)
-        } else if let window = activeWindow(rules.schedules, now: now),
+        } else if let window = activeWindow(rules.schedules, now: now, holidayUntil: rules.holidayUntil),
                   !grants.contains(where: { $0.groupID == nil && $0.createdAt >= window.start && $0.isRunning(at: now) }) {
             state = .schedule(window)
         } else if remaining == 0 {
@@ -82,21 +82,31 @@ public struct RuleEngine: Sendable {
             state = .free
         }
         return RuleStatus(state: state, used: used, allowance: allowance, extra: extra, remaining: remaining,
-                          groups: groups, next: nextWindow(rules.schedules, after: now))
+                          groups: groups, next: nextWindow(rules.schedules, after: now, holidayUntil: rules.holidayUntil))
     }
 
     /// The window in force. With overlapping schedules, the one that ends last wins, so nothing opens in between.
-    public func activeWindow(_ schedules: [Schedule], now: Date) -> ScheduleWindow? {
-        windows(schedules, around: now, days: -1...0)
+    public func activeWindow(_ schedules: [Schedule], now: Date, holidayUntil: Date? = nil) -> ScheduleWindow? {
+        windows(schedules, around: now, days: -1...0, holidayUntil: holidayUntil)
             .filter { $0.start <= now && now < $0.end }
             .max { $0.end < $1.end }
     }
 
-    public func nextWindow(_ schedules: [Schedule], after now: Date) -> ScheduleWindow? {
-        windows(schedules, around: now, days: 0...7).filter { $0.start > now }.min { $0.start < $1.start }
+    public func nextWindow(_ schedules: [Schedule], after now: Date, holidayUntil: Date? = nil) -> ScheduleWindow? {
+        windows(schedules, around: now, days: 0...7, holidayUntil: holidayUntil).filter { $0.start > now }.min { $0.start < $1.start }
     }
 
-    private func windows(_ schedules: [Schedule], around now: Date, days: ClosedRange<Int>) -> [ScheduleWindow] {
+    /// What the day looks like: every window that touches it, cut at both midnights.
+    public func today(_ rules: RuleSet, now: Date) -> [ScheduleWindow] {
+        let start = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        return windows(rules.schedules, around: now, days: -1...0, holidayUntil: rules.holidayUntil)
+            .filter { $0.end > start && $0.start < end }
+            .map { ScheduleWindow(schedule: $0.schedule, start: max($0.start, start), end: min($0.end, end)) }
+            .sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+    }
+
+    private func windows(_ schedules: [Schedule], around now: Date, days: ClosedRange<Int>, holidayUntil: Date?) -> [ScheduleWindow] {
         let today = calendar.startOfDay(for: now)
         return days.flatMap { offset -> [ScheduleWindow] in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
@@ -106,6 +116,8 @@ public struct RuleEngine: Sendable {
                 guard schedule.isEnabled, schedule.days.contains(weekday) else { return nil }
                 let start = schedule.start.date(on: day, calendar: calendar)
                 let end = schedule.end.date(on: schedule.end <= schedule.start ? following : day, calendar: calendar)
+                let isSchoolTime = schedule.kind == .school || schedule.kind == .study
+                if isSchoolTime, let holidayUntil, start < holidayUntil { return nil }
                 return ScheduleWindow(schedule: schedule, start: start, end: end)
             }
         }

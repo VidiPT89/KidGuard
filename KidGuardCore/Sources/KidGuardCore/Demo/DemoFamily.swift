@@ -52,7 +52,7 @@ public enum DemoFamily {
 
         var settings = FamilySettings(pin: PINRecord(secret: pin, rounds: 1_000),
                                       approvedDevices: [matildeTablet, tomasPhone, tomasMac], updatedAt: long)
-        settings.retention = .month
+        settings.retention = .week
         add(settings)
 
         add(ChildProfile(id: matilde, name: "Matilde", age: 9, style: .child, tint: .amber, rules: RuleSet(
@@ -85,9 +85,9 @@ public enum DemoFamily {
                          macApps: ["com.apple.iBooksX", "com.apple.Notes"])
             ]), updatedAt: long))
 
-        add(Device(id: matildeTablet, childID: matilde, name: say("Matilde's iPad"), model: .iPad, battery: 0.64, pairedAt: long, updatedAt: ago(2)))
-        add(Device(id: tomasPhone, childID: tomas, name: say("Tomás's iPhone"), model: .iPhone, battery: 0.38, pairedAt: long, updatedAt: ago(6)))
-        add(Device(id: tomasMac, childID: tomas, name: say("Tomás's MacBook"), model: .mac, battery: 0.91, pairedAt: long, updatedAt: ago(1)))
+        add(Device(id: matildeTablet, childID: matilde, name: say("Matilde's iPad"), model: .iPad, battery: 0.64, rulesVersion: long, sharesLocation: true, pairedAt: long, updatedAt: ago(2)))
+        add(Device(id: tomasPhone, childID: tomas, name: say("Tomás's iPhone"), model: .iPhone, battery: 0.38, rulesVersion: long, sharesLocation: true, pairedAt: long, updatedAt: ago(6)))
+        add(Device(id: tomasMac, childID: tomas, name: say("Tomás's MacBook"), model: .mac, battery: 0.91, rulesVersion: long, sharesLocation: false, pairedAt: long, updatedAt: ago(1)))
         add(AppList(deviceID: tomasMac, childID: tomas, apps: [
             InstalledApp(bundleID: "com.apple.iBooksX", name: "Books"), InstalledApp(bundleID: "com.apple.Chess", name: "Chess"),
             InstalledApp(bundleID: "com.apple.Notes", name: "Notes"), InstalledApp(bundleID: "com.apple.Photos", name: "Photos"),
@@ -143,8 +143,8 @@ public enum DemoFamily {
         mission("t1", tomas, "Walk the dog", "dog.fill", 15, created: at(7, 0))
         mission("t2", tomas, "Take out the recycling", "arrow.3.trianglepath", 15, created: at(9, 0, daysAgo: 1), done: at(19, 0, daysAgo: 1), approved: at(20, 0, daysAgo: 1))
 
-        add(TimeRequest(id: "demo-request-1", childID: matilde, reason: say("I am almost at the end of the level!"), createdAt: ago(3)))
-        add(TimeRequest(id: "demo-request-2", childID: tomas, groupID: "t-social", reason: say("Group work for History"), createdAt: ago(9)))
+        add(TimeRequest(id: "demo-request-1", childID: matilde, minutes: 15, reason: say("I am almost at the end of the level!"), createdAt: ago(3)))
+        add(TimeRequest(id: "demo-request-2", childID: tomas, groupID: "t-social", minutes: 30, reason: say("Group work for History"), createdAt: ago(9)))
         add(TimeRequest(id: "demo-request-0", childID: tomas, reason: "", createdAt: at(20, 10, daysAgo: 1)))
         add(Answer(requestID: "demo-request-0", approvedMinutes: 30, updatedAt: at(20, 14, daysAgo: 1)))
         add(Grant(id: "demo-grant-0", childID: tomas, day: DayKey(at(20, 14, daysAgo: 1), calendar: calendar), minutes: 30, createdAt: at(20, 14, daysAgo: 1)))

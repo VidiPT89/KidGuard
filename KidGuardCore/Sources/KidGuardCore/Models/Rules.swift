@@ -22,6 +22,30 @@ public struct Schedule: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+extension Schedule {
+    public func with(id: String) -> Schedule {
+        var copy = self
+        copy.id = id
+        return copy
+    }
+
+    /// Whether the two are ever in force at the same moment of the week.
+    public func overlaps(_ other: Schedule) -> Bool {
+        let week = 7 * 1440
+        func spans(_ schedule: Schedule) -> [Range<Int>] {
+            let length = (schedule.end.minutes - schedule.start.minutes + 1440) % 1440
+            return schedule.days.map { day in
+                let start = (day.rawValue - 1) * 1440 + schedule.start.minutes
+                return start..<(start + (length == 0 ? 1440 : length))
+            }
+        }
+        let theirs = spans(other)
+        return spans(self).contains { mine in
+            theirs.contains { span in [-week, 0, week].contains { mine.overlaps((span.lowerBound + $0)..<(span.upperBound + $0)) } }
+        }
+    }
+}
+
 public enum GroupPolicy: Codable, Hashable, Sendable {
     case allowed, limited(minutes: Int), blocked, alwaysAllowed
 }
@@ -93,10 +117,14 @@ public struct RuleSet: Codable, Hashable, Sendable {
     public var groups: [AppGroup]
     public var web: WebFilter
     public var pause: Pause?
+    /// School holidays: school and study schedules stay quiet until this moment.
+    public var holidayUntil: Date?
 
     public init(dailyLimits: [Weekday: Int] = [:], schedules: [Schedule] = [], groups: [AppGroup] = [],
-                web: WebFilter = WebFilter(), pause: Pause? = nil) {
+                web: WebFilter = WebFilter(), pause: Pause? = nil, holidayUntil: Date? = nil) {
         self.dailyLimits = dailyLimits; self.schedules = schedules; self.groups = groups
-        self.web = web; self.pause = pause
+        self.web = web; self.pause = pause; self.holidayUntil = holidayUntil
     }
+
+    public func isOnHoliday(at now: Date) -> Bool { holidayUntil.map { now < $0 } ?? false }
 }

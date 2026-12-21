@@ -159,7 +159,7 @@ public struct FamilySettings: Syncable {
     public var pairingCode: PINRecord?
     public var updatedAt: Date
 
-    public init(pin: PINRecord? = nil, retention: Retention = .month, approvedDevices: Set<String> = [], updatedAt: Date) {
+    public init(pin: PINRecord? = nil, retention: Retention = .week, approvedDevices: Set<String> = [], updatedAt: Date) {
         self.pin = pin; self.retention = retention; self.approvedDevices = approvedDevices; self.updatedAt = updatedAt
     }
 }
@@ -182,14 +182,21 @@ public struct Device: Syncable {
     /// 0 to 1, or nil when the device has no battery to report.
     public var battery: Double?
     public var protection: Protection
+    /// The version of the child's rules this device is applying, so parents know that a change arrived.
+    public var rulesVersion: Date?
+    /// Whether this device may share its location. Nil when it has not said yet.
+    public var sharesLocation: Bool?
     public var pairedAt: Date
     public var updatedAt: Date
 
     public init(id: String, childID: String, name: String, model: Model, battery: Double? = nil,
-                protection: Protection = .active, pairedAt: Date, updatedAt: Date) {
+                protection: Protection = .active, rulesVersion: Date? = nil, sharesLocation: Bool? = nil, pairedAt: Date, updatedAt: Date) {
         self.id = id; self.childID = childID; self.name = name; self.model = model; self.battery = battery
-        self.protection = protection; self.pairedAt = pairedAt; self.updatedAt = updatedAt
+        self.protection = protection; self.rulesVersion = rulesVersion; self.sharesLocation = sharesLocation
+        self.pairedAt = pairedAt; self.updatedAt = updatedAt
     }
+
+    public func applies(_ child: ChildProfile) -> Bool { rulesVersion.map { $0.timeIntervalSince(child.updatedAt) > -1 } ?? false }
 }
 
 /// The apps installed on a Mac. Kept apart from `Device`, which changes every few minutes.
@@ -252,12 +259,14 @@ public struct TimeRequest: Syncable {
     public var childID: String
     /// Nil asks for more time in general; otherwise asks to open one group.
     public var groupID: String?
+    /// How much the child would like, when they said.
+    public var minutes: Int?
     public var reason: String
     public var createdAt: Date
     public var updatedAt: Date
 
-    public init(id: String = UUID().uuidString, childID: String, groupID: String? = nil, reason: String = "", createdAt: Date) {
-        self.id = id; self.childID = childID; self.groupID = groupID; self.reason = reason
+    public init(id: String = UUID().uuidString, childID: String, groupID: String? = nil, minutes: Int? = nil, reason: String = "", createdAt: Date) {
+        self.id = id; self.childID = childID; self.groupID = groupID; self.minutes = minutes; self.reason = reason
         self.createdAt = createdAt; self.updatedAt = createdAt
     }
 }

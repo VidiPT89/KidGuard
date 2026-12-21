@@ -1,5 +1,19 @@
 import Foundation
 
+/// The figures behind the sentences that sum up a child's day.
+public struct DaySummary: Equatable, Sendable {
+    public var used: Int
+    /// Minutes below the allowance, negative when over it. Nil on a day with no limit.
+    public var margin: Int?
+    public var topGroup: AppGroup?
+
+    public init(status: RuleStatus) {
+        used = status.used
+        margin = status.allowance.map { $0 - status.used }
+        topGroup = status.groups.filter { $0.used > 0 }.max { ($0.used, $1.id) < ($1.used, $0.id) }?.group
+    }
+}
+
 public struct WeeklyReport: Equatable, Sendable {
     public struct Day: Equatable, Identifiable, Sendable {
         public var key: DayKey

@@ -10,6 +10,8 @@ public final class DemoSyncService: SyncService {
     private let pace: Duration
     /// Which side the person exploring is playing. The service plays the other one.
     public var viewer: Role = .parent
+    /// The devices of a child, which confirm new rules a moment after they are sent.
+    public var devices: ((String) -> [Device])?
     private var walk = Array(DemoFamily.walkHome)
     private var tasks: [Task<Void, Never>] = []
 
@@ -39,13 +41,23 @@ public final class DemoSyncService: SyncService {
         for record in records {
             guard let payload = record.payload else { continue }
             switch record.kind {
+            case .child where viewer == .parent:
+                let child = record.id, version = record.updatedAt
+                reply { [weak self] in
+                    guard let self else { return }
+                    for var device in self.devices?(child) ?? [] where (device.rulesVersion ?? .distantPast) < version {
+                        device.rulesVersion = version
+                        device.updatedAt = self.now()
+                        self.emit(device)
+                    }
+                }
             case .request where viewer == .child:
                 guard let request = try? JSONDecoder().decode(TimeRequest.self, from: payload) else { continue }
                 reply { [weak self] in
                     guard let self else { return }
                     let date = self.now()
-                    self.emit(Answer(requestID: request.id, approvedMinutes: 15, updatedAt: date))
-                    self.emit(Grant(childID: request.childID, day: DayKey(date, calendar: self.calendar), minutes: 15,
+                    self.emit(Answer(requestID: request.id, approvedMinutes: request.minutes ?? 15, updatedAt: date))
+                    self.emit(Grant(childID: request.childID, day: DayKey(date, calendar: self.calendar), minutes: request.minutes ?? 15,
                                     groupID: request.groupID, createdAt: date))
                 }
             case .locationAsk where viewer == .parent:
