@@ -32,6 +32,14 @@ final class FamilyFlowTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@ OR value == %@", value, value, value)).firstMatch
     }
 
+    /// Long lists only create what is near the screen.
+    private func reveal(_ element: XCUIElement) {
+        #if os(iOS)
+        expect(self.element("demo-banner"))
+        for _ in 0..<12 where !element.exists || !element.isHittable { app.swipeUp() }
+        #endif
+    }
+
     private func press(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: Self.patience), "missing: \(element)", file: file, line: line)
         #if os(iOS)
@@ -171,5 +179,50 @@ final class FamilyFlowTests: XCTestCase {
         launch("-child", "demo-matilde")
         press(element("what-is-shared"))
         expect(text("Your messages"))
+    }
+
+    func testBlockingAGroupForAnHour() {
+        launch("-screen", "apps")
+        press(element("block-m-games"))
+        press(text("For 1 hour"))
+        press(element("unblock-m-games"))
+        expect(element("block-m-games"))
+    }
+
+    func testTheChildCanTalkAboutARule() {
+        launch("-child", "demo-matilde")
+        press(element("ask-review"))
+        let field = element("review-text")
+        press(field)
+        field.typeText("My homework is online")
+        press(element("review-send"))
+        expect(element("request-answered"))
+    }
+
+    func testAddingATrustedContact() {
+        launch("-screen", "settings")
+        let name = element("contact-name")
+        reveal(name)
+        press(name)
+        name.typeText("Uncle Ze")
+        let phone = element("contact-phone")
+        press(phone)
+        phone.typeText("912345678")
+        press(element("contact-add"))
+        expect(text("Remove Uncle Ze"))
+    }
+
+    func testTheInvitationForAnotherParentOpens() {
+        launch("-screen", "settings")
+        let button = element("invite-guardian")
+        reveal(button)
+        press(button)
+        expect(text("Not in the demo"))
+    }
+
+    func testAnotherParentCanJoin() {
+        launch(demo: false)
+        press(element("role-guardian"))
+        expect(text("Join the family"))
     }
 }
