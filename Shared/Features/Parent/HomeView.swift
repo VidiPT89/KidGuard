@@ -37,7 +37,7 @@ struct HomeView: View {
                 Button { isAdding = true } label: { Label(t("child.add"), systemImage: "plus") }.buttonStyle(SoftButton())
             }
             #if os(iOS)
-            SyncFooter()
+            if UIDevice.current.userInterfaceIdiom == .phone { SyncFooter() }
             #endif
         }
         .refreshable { await model.refresh() }

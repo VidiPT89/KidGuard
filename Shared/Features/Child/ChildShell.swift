@@ -336,7 +336,7 @@ struct AskView: View {
             }
             .navigationTitle(t("ask.title"))
             .inlineTitle()
-            .closeButton()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("common.cancel")) { dismiss() } } }
         }
         .sheetFrame(width: 460, height: 520)
     }

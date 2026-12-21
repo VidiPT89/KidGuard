@@ -85,13 +85,13 @@ private struct MissionEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(t("mission.ideas")) {
+                Section {
                     FlowLayout(spacing: Theme.Space.s) {
                         ForEach(Self.ideas, id: \.0) { idea in
-                            Button { title = t(idea.0); symbol = idea.1; minutes = idea.2 } label: { Label(t(idea.0), systemImage: idea.1) }.buttonStyle(SoftButton())
+                            Button { title = t(idea.0); symbol = idea.1; minutes = idea.2 } label: { Label(t(idea.0), systemImage: idea.1).labelStyle(.titleAndIcon) }.buttonStyle(SoftButton())
                         }
                     }
-                }
+                } header: { Text(t("mission.for", child.name)) } footer: { Text(t("mission.ideas")) }
                 Section {
                     TextField(t("mission.title"), text: $title)
                     Stepper(t("mission.worth", minutes), value: $minutes, in: 5...120, step: 5)
@@ -99,7 +99,7 @@ private struct MissionEditor: View {
                 Section(t("apps.icon")) { SymbolPicker(symbols: Self.symbols, selection: $symbol) }
             }
             .formStyle(.grouped)
-            .navigationTitle(t("mission.for", child.name))
+            .navigationTitle(t("mission.new"))
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(t("common.cancel")) { dismiss() } }

@@ -92,11 +92,12 @@ struct Mascot: View {
             if mood == .alert {
                 for side in [-1.0, 1.0] {
                     var brow = Path()
-                    brow.move(to: CGPoint(x: 100 + side * 12, y: 76))
-                    brow.addLine(to: CGPoint(x: 100 + side * 29, y: 71))
+                    // Raised in the middle: attentive, never cross.
+                    brow.move(to: CGPoint(x: 100 + side * 13, y: 70))
+                    brow.addLine(to: CGPoint(x: 100 + side * 28, y: 75))
                     stroke(brow, 4, ink, &context)
                 }
-                stroke(Path { $0.move(to: CGPoint(x: 92, y: 117)); $0.addLine(to: CGPoint(x: 108, y: 117)) }, 4.5, ink, &context)
+                stroke(Path { $0.move(to: CGPoint(x: 91, y: 115)); $0.addQuadCurve(to: CGPoint(x: 109, y: 115), control: CGPoint(x: 100, y: 120)) }, 4.5, ink, &context)
             } else {
                 var smile = Path()
                 smile.move(to: CGPoint(x: 86, y: 109))
