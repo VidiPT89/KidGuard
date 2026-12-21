@@ -1,0 +1,137 @@
+import XCTest
+
+/// The flows that must never break, on the made-up family of the demo.
+@MainActor
+final class FamilyFlowTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        #if os(iOS)
+        XCUIDevice.shared.orientation = .portrait
+        #endif
+    }
+
+    override func tearDown() async throws { app?.terminate() }
+
+    private func launch(demo: Bool = true, _ extra: String...) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-language", "en", "-appearance", "light"] + (demo ? ["-demo"] : []) + extra
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+    private func text(_ value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@ OR value == %@", value, value, value)).firstMatch
+    }
+
+    private func press(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing: \(element)", file: file, line: line)
+        #if os(iOS)
+        for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+        element.tap()
+        #else
+        element.click()
+        #endif
+    }
+
+    private func expect(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing: \(element)", file: file, line: line)
+    }
+
+    func testRoleChoiceLeadsToTheParentSetup() {
+        launch(demo: false)
+        press(element("role-parent"))
+        expect(text("Choose a parent PIN"))
+    }
+
+    func testRoleChoiceLeadsToJoiningTheFamily() {
+        launch(demo: false)
+        press(element("role-child"))
+        expect(text("Join the family"))
+    }
+
+    func testDemoStartsFromTheWelcomeScreen() {
+        launch(demo: false)
+        press(element("role-demo"))
+        expect(element("demo-banner"))
+    }
+
+    func testLanguageChangesInPlace() {
+        launch("-screen", "settings")
+        press(element("language"))
+        press(text("Português (PT-PT)"))
+        expect(text("Definições"))
+    }
+
+    func testAppearanceChangesInPlace() {
+        launch("-screen", "settings")
+        expect(element("appearance"))
+        let dark = element("appearance").descendants(matching: .any).matching(NSPredicate(format: "label == 'Dark' OR title == 'Dark'")).firstMatch
+        press(dark)
+        let chosen = NSPredicate(format: "isSelected == true OR value == 1 OR value == '1'")
+        expectation(for: chosen, evaluatedWith: dark)
+        waitForExpectations(timeout: 5)
+    }
+
+    func testPausingAndResumingAChild() {
+        launch()
+        press(element("pause-demo-matilde"))
+        press(text("For 30 minutes"))
+        press(element("resume-demo-matilde"))
+        expect(element("pause-demo-matilde"))
+    }
+
+    func testApprovingARequest() {
+        launch("-screen", "requests")
+        let approve = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'approve-30-'"))
+        XCTAssertTrue(approve.firstMatch.waitForExistence(timeout: 10))
+        let before = approve.count
+        press(approve.firstMatch)
+        expectation(for: NSPredicate(format: "count == %d", before - 1), evaluatedWith: approve)
+        waitForExpectations(timeout: 10)
+    }
+
+    func testCreatingAPlace() {
+        launch("-screen", "map")
+        press(element("add-place"))
+        let name = element("place-name")
+        press(name)
+        name.typeText("Swimming")
+        press(element("place-save"))
+        expect(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Swimming'")).firstMatch)
+    }
+
+    func testChildAsksForTime() {
+        launch("-child", "demo-tomas")
+        press(element("ask-time"))
+        press(element("ask-send"))
+        expect(text("Waiting for an answer"))
+    }
+
+    func testSOSNeedsTwoFullSeconds() {
+        launch("-child", "demo-matilde")
+        let sos = element("sos")
+        XCTAssertTrue(sos.waitForExistence(timeout: 10))
+        hold(sos, for: 0.7)
+        XCTAssertNotEqual(sos.value as? String, "Your parents were alerted")
+        hold(sos, for: 2.6)
+        expectation(for: NSPredicate(format: "value == 'Your parents were alerted'"), evaluatedWith: sos)
+        waitForExpectations(timeout: 3)
+    }
+
+    private func hold(_ element: XCUIElement, for seconds: TimeInterval) {
+        #if os(iOS)
+        element.press(forDuration: seconds)
+        #else
+        element.click(forDuration: seconds, thenDragTo: element)
+        #endif
+    }
+
+    func testTheChildCanAlwaysSeeWhatIsShared() {
+        launch("-child", "demo-matilde")
+        press(element("what-is-shared"))
+        expect(text("Your messages"))
+    }
+}
