@@ -98,6 +98,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        // The number pad has no key to close it, and it covers the button below.
+        .scrollDismissesKeyboard(.immediately)
         .scrollContentBackground(.hidden)
         .background(Backdrop())
         .pinPrompt(isPresented: $asksForPIN) {
@@ -238,8 +240,8 @@ private struct ContactSection: View {
                     Text(verbatim: item.phone)
                 }
             }
-            TextField(t("contacts.name"), text: $name).accessibilityIdentifier("contact-name")
-            TextField(t("contacts.phone"), text: $phone).accessibilityIdentifier("contact-phone")
+            TextField(t("contacts.name"), text: $name).accessibilityLabel(t("contacts.name")).accessibilityIdentifier("contact-name")
+            TextField(t("contacts.phone"), text: $phone).accessibilityLabel(t("contacts.phone")).accessibilityIdentifier("contact-phone")
                 #if os(iOS)
                 .keyboardType(.phonePad)
                 #endif
