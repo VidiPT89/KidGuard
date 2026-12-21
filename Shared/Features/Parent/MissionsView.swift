@@ -1,0 +1,117 @@
+import KidGuardCore
+import SwiftUI
+
+struct MissionsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var isAdding = false
+
+    var body: some View {
+        Screen {
+            ChildPicker(children: model.children, selection: router.selection(in: model))
+            if let child = router.child(in: model) {
+                HStack(spacing: Theme.Space.m) {
+                    SymbolTile(symbol: "star.circle.fill", color: Tint.amber.color, size: 50)
+                    VStack(alignment: .leading) {
+                        Text(t("mission.balance", model.family.balance(of: child.id))).font(.display(.title3)).contentTransition(.numericText())
+                        Text(t("mission.balance.text", child.name)).font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Button { isAdding = true } label: { Label(t("mission.new"), systemImage: "plus") }.buttonStyle(SoftButton())
+                }
+                .card()
+                let missions = model.family.missions(of: child.id)
+                if missions.isEmpty { EmptyState(mood: .happy, title: t("mission.empty.title"), message: t("mission.empty.text")).card() }
+                section(t("mission.waiting"), missions.filter { model.family.state(of: $0) == .waiting })
+                section(t("mission.open"), missions.filter { [.open, .returned].contains(model.family.state(of: $0)) })
+                section(t("mission.approved"), missions.filter { model.family.state(of: $0) == .approved }.reversed())
+            } else {
+                EmptyState(mood: .asleep, title: t("home.empty.title"), message: t("home.empty.text")).card()
+            }
+        }
+        .sheet(isPresented: $isAdding) { if let child = router.child(in: model) { MissionEditor(child: child) } }
+    }
+
+    @ViewBuilder private func section(_ title: String, _ missions: [Mission]) -> some View {
+        if !missions.isEmpty {
+            SectionTitle(title)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 310), spacing: Theme.Space.l, alignment: .top)], spacing: Theme.Space.l) {
+                ForEach(missions) { row($0) }
+            }
+        }
+    }
+
+    private func row(_ mission: Mission) -> some View {
+        let state = model.family.state(of: mission)
+        return VStack(alignment: .leading, spacing: Theme.Space.m) {
+            HStack(spacing: Theme.Space.m) {
+                SymbolTile(symbol: mission.symbol, color: state == .approved ? Theme.good : Theme.brand)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(mission.title).font(.headline)
+                    Text(t("mission.worth", mission.minutes)).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
+                if state == .approved {
+                    Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.good).accessibilityLabel(t("mission.approved"))
+                } else {
+                    Button { model.delete(mission) } label: { Image(systemName: "trash") }.buttonStyle(RoundIcon()).accessibilityLabel(t("mission.delete", mission.title))
+                }
+            }
+            if state == .waiting {
+                HStack {
+                    Button(t("mission.approve")) { model.decide(mission, approve: true) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("approve-\(mission.id)")
+                    Button(t("mission.return")) { model.decide(mission, approve: false) }.buttonStyle(SoftButton())
+                }
+            } else if state == .returned {
+                Badge(text: t("mission.returned"), symbol: "arrow.uturn.left", color: Theme.brand)
+            }
+        }
+        .card()
+    }
+}
+
+private struct MissionEditor: View {
+    let child: ChildProfile
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var symbol = "bed.double.fill"
+    @State private var minutes = 15
+
+    private static let ideas = [("mission.idea.room", "bed.double.fill", 15), ("mission.idea.read", "book.fill", 20), ("mission.idea.table", "fork.knife", 10),
+                                ("mission.idea.dog", "dog.fill", 15), ("mission.idea.homework", "pencil.and.ruler.fill", 20), ("mission.idea.plants", "leaf.fill", 10)]
+    private static let symbols = ideas.map(\.1) + ["arrow.3.trianglepath", "washer.fill", "figure.run", "music.note", "heart.fill", "star.fill"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(t("mission.ideas")) {
+                    FlowLayout(spacing: Theme.Space.s) {
+                        ForEach(Self.ideas, id: \.0) { idea in
+                            Button { title = t(idea.0); symbol = idea.1; minutes = idea.2 } label: { Label(t(idea.0), systemImage: idea.1) }.buttonStyle(SoftButton())
+                        }
+                    }
+                }
+                Section {
+                    TextField(t("mission.title"), text: $title)
+                    Stepper(t("mission.worth", minutes), value: $minutes, in: 5...120, step: 5)
+                }
+                Section(t("apps.icon")) { SymbolPicker(symbols: Self.symbols, selection: $symbol) }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(t("mission.for", child.name))
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(t("common.cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(t("common.add")) {
+                        model.addMission(childID: child.id, title: title.trimmingCharacters(in: .whitespaces), symbol: symbol, minutes: minutes)
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .sheetFrame()
+    }
+}

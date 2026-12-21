@@ -1,0 +1,125 @@
+import KidGuardCore
+import SwiftUI
+
+struct ActivityView: View {
+    @Environment(AppModel.self) private var model
+    @State private var childID: String?
+
+    var body: some View {
+        let events = model.family.events(of: childID)
+        let days = Dictionary(grouping: events) { model.calendar.startOfDay(for: $0.date) }.sorted { $0.key > $1.key }
+        Screen(width: 760) {
+            if model.children.count > 1 {
+                Picker(t("activity.filter"), selection: $childID) {
+                    Text(t("activity.everyone")).tag(String?.none)
+                    ForEach(model.children) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .pickerStyle(.segmented).labelsHidden()
+            }
+            if events.isEmpty { EmptyState(mood: .asleep, title: t("activity.empty.title"), message: t("activity.empty.text")).card() }
+            ForEach(days, id: \.key) { day, items in
+                SectionTitle(Format.day(day, now: model.now))
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                    ForEach(items) { event in
+                        let look = EventText.look(event.topic)
+                        HStack(spacing: Theme.Space.m) {
+                            SymbolTile(symbol: look.symbol, color: look.color)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(EventText.describe(event)).font(.subheadline.weight(.medium))
+                                Text(model.family.children[event.childID]?.name ?? "").font(.footnote).foregroundStyle(Theme.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Text(Format.time(event.date)).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .card()
+            }
+        }
+    }
+}
+
+struct WeeklyReportView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Screen(width: 860) {
+            ChildPicker(children: model.children, selection: router.selection(in: model))
+            if let child = router.child(in: model) {
+                let report = WeeklyReport(usage: model.family.usage(of: child.id), now: model.now, calendar: model.calendar)
+                VStack(alignment: .leading, spacing: Theme.Space.l) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Strings.duration(report.average)).font(.display(.largeTitle, .heavy)).contentTransition(.numericText())
+                            Text(t("report.average")).foregroundStyle(Theme.secondary)
+                        }
+                        Spacer()
+                        if let trend = report.trend { trendBadge(trend) }
+                    }
+                    WeekChart(report: report, limits: child.rules.dailyLimits).frame(height: 230)
+                    Text(trendText(report)).font(.callout).foregroundStyle(Theme.secondary)
+                }
+                .card()
+                groups(child, report)
+                highlights(child)
+            } else {
+                EmptyState(mood: .asleep, title: t("home.empty.title"), message: t("home.empty.text")).card()
+            }
+        }
+    }
+
+    private func trendBadge(_ trend: Double) -> some View {
+        let isFlat = abs(trend) < 0.02
+        return Badge(text: Format.percent(trend, signed: true), symbol: isFlat ? "equal" : trend > 0 ? "arrow.up.right" : "arrow.down.right",
+                     color: isFlat ? Theme.secondary : trend > 0 ? Theme.brand : Theme.good)
+    }
+
+    private func trendText(_ report: WeeklyReport) -> String {
+        guard let trend = report.trend else { return t("report.noTrend") }
+        if abs(trend) < 0.02 { return t("report.same") }
+        return t(trend > 0 ? "report.more" : "report.less", Strings.duration(abs(report.total - report.previousTotal)))
+    }
+
+    @ViewBuilder private func groups(_ child: ChildProfile, _ report: WeeklyReport) -> some View {
+        let items = child.rules.groups.map { ($0, report.byGroup[$0.id] ?? 0) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                SectionTitle(t("report.groups"))
+                ForEach(items, id: \.0.id) { group, minutes in
+                    HStack(spacing: Theme.Space.m) {
+                        SymbolTile(symbol: group.symbol, color: group.tint.color)
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack { Text(group.name).font(.subheadline.weight(.semibold)); Spacer(); Text(Strings.duration(minutes)).font(.subheadline).foregroundStyle(Theme.secondary).monospacedDigit() }
+                            ProgressView(value: Double(minutes), total: Double(max(1, items[0].1))).tint(group.tint.color)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .card()
+        }
+    }
+
+    private func highlights(_ child: ChildProfile) -> some View {
+        let start = model.now.addingTimeInterval(-7 * 86_400)
+        let missions = model.family.missions(of: child.id).filter { $0.verdict == .approved && ($0.decidedAt ?? .distantPast) > start }
+        let limits = model.family.events(of: child.id).filter { $0.topic == .limitReached && $0.date > start }.count
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.l)], spacing: Theme.Space.l) {
+            fact("\(missions.count)", t("report.missions"), "star.fill", Tint.amber.color)
+            fact("\(missions.reduce(0) { $0 + $1.minutes }) min", t("report.earned"), "gift.fill", Theme.good)
+            fact("\(limits)", t("report.limits"), "hourglass", Theme.brand)
+        }
+    }
+
+    private func fact(_ value: String, _ label: String, _ symbol: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            SymbolTile(symbol: symbol, color: color)
+            Text(value).font(.display(.title2, .heavy))
+            Text(label).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
