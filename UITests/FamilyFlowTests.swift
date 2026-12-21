@@ -3,6 +3,8 @@ import XCTest
 /// The flows that must never break, on the made-up family of the demo.
 @MainActor
 final class FamilyFlowTests: XCTestCase {
+    /// Generous, because shared CI machines are slow. It only costs time when something is missing.
+    private static let patience: TimeInterval = 40
     private var app: XCUIApplication!
 
     override func setUp() async throws {
@@ -17,6 +19,10 @@ final class FamilyFlowTests: XCTestCase {
     private func launch(demo: Bool = true, _ extra: String...) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-language", "en", "-appearance", "light"] + (demo ? ["-demo"] : []) + extra
+        #if os(macOS)
+        // Otherwise AppKit takes "en" for a document to open and shows no window.
+        app.launchArguments += ["-NSTreatUnknownArgumentsAsOpen", "NO"]
+        #endif
         app.launch()
     }
 
@@ -27,7 +33,7 @@ final class FamilyFlowTests: XCTestCase {
     }
 
     private func press(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing: \(element)", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: Self.patience), "missing: \(element)", file: file, line: line)
         #if os(iOS)
         for _ in 0..<6 where !element.isHittable { app.swipeUp() }
         element.tap()
@@ -37,7 +43,7 @@ final class FamilyFlowTests: XCTestCase {
     }
 
     private func expect(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing: \(element)", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: Self.patience), "missing: \(element)", file: file, line: line)
     }
 
     func testRoleChoiceLeadsToTheParentSetup() {
@@ -72,7 +78,7 @@ final class FamilyFlowTests: XCTestCase {
         press(dark)
         let chosen = NSPredicate(format: "isSelected == true OR value == 1 OR value == '1'")
         expectation(for: chosen, evaluatedWith: dark)
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: Self.patience)
     }
 
     func testPausingAndResumingAChild() {
@@ -86,11 +92,11 @@ final class FamilyFlowTests: XCTestCase {
     func testApprovingARequest() {
         launch("-screen", "requests")
         let approve = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'approve-30-'"))
-        XCTAssertTrue(approve.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(approve.firstMatch.waitForExistence(timeout: Self.patience))
         let before = approve.count
         press(approve.firstMatch)
         expectation(for: NSPredicate(format: "count == %d", before - 1), evaluatedWith: approve)
-        waitForExpectations(timeout: 10)
+        waitForExpectations(timeout: Self.patience)
     }
 
     func testCreatingAPlace() {
@@ -113,7 +119,7 @@ final class FamilyFlowTests: XCTestCase {
     func testSOSNeedsTwoFullSeconds() {
         launch("-child", "demo-matilde")
         let sos = element("sos")
-        XCTAssertTrue(sos.waitForExistence(timeout: 10))
+        XCTAssertTrue(sos.waitForExistence(timeout: Self.patience))
         hold(sos, for: 0.7)
         XCTAssertNotEqual(sos.value as? String, "Your parents were alerted")
         hold(sos, for: 2.6)
