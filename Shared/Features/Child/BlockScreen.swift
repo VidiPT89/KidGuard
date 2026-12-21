@@ -70,6 +70,7 @@ struct BlockScreen: View {
         }
         #endif
         HStack(alignment: .top, spacing: Theme.Space.m) { CheckInButton(); SOSButton() }
+        Text(t("sos.notice")).font(.footnote).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
     }
 
     private func send() {

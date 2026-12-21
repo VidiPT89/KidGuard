@@ -25,10 +25,12 @@ struct SettingsView: View {
         @Bindable var preferences = model.preferences
         Form {
             Section(t("settings.general")) {
-                Picker(t("settings.language"), selection: $preferences.language) {
-                    ForEach(AppLanguage.allCases, id: \.self) { Text(verbatim: $0.displayName).tag($0) }
+                Settled(value: preferences.language) {
+                    Picker(t("settings.language"), selection: $preferences.language) {
+                        ForEach(AppLanguage.allCases, id: \.self) { Text(verbatim: $0.displayName).tag($0) }
+                    }
+                    .accessibilityIdentifier("language")
                 }
-                .accessibilityIdentifier("language")
                 #if os(iOS)
                 // A segmented picker drops its title on iOS.
                 Text(t("settings.appearance")).listRowSeparator(.hidden, edges: .bottom).accessibilityHidden(true)
@@ -55,24 +57,8 @@ struct SettingsView: View {
                     Button(t("settings.pin.change")) { ask(.changePIN) }
                     if let name = PINVault.biometryName { Toggle(t("settings.biometrics", name), isOn: $preferences.biometrics) }
                 }
-                Section {
-                    Picker(t("settings.retention"), selection: Binding { model.family.family.retention } set: { model.setRetention($0) }) {
-                        ForEach(Retention.allCases, id: \.self) { Text(t("retention.\($0.rawValue)")).tag($0) }
-                    }
-                    Button(t("settings.eraseHistory"), role: .destructive) { ask(.eraseHistory) }
-                } header: { Text(t("settings.privacy")) } footer: { Text(t("settings.privacy.help")) }
-                if !model.children.isEmpty {
-                    Section(t("settings.family")) {
-                        ForEach(model.children) { child in
-                            LabeledContent(child.name) { Button(t("settings.removeChild"), role: .destructive) { ask(.removeChild(child)) }.accessibilityLabel(t("settings.removeNamed", child.name)) }
-                            ForEach(model.family.devices(of: child.id)) { device in
-                                LabeledContent { Button(t("settings.unpair"), role: .destructive) { ask(.unpair(device)) }.accessibilityLabel(t("settings.unpairNamed", device.name)) } label: {
-                                    Label(device.name, systemImage: device.symbol).foregroundStyle(Theme.secondary)
-                                }
-                            }
-                        }
-                    }
-                }
+                HistorySection { ask(.eraseHistory) }
+                FamilySection(remove: { ask(.removeChild($0)) }, unpair: { ask(.unpair($0)) })
                 if !model.isDemo { Section { Button(t("settings.eraseFamily"), role: .destructive) { ask(.eraseFamily) } } footer: { Text(t("settings.eraseFamily.help")) } }
             } else if !model.isDemo {
                 Section {
@@ -83,8 +69,15 @@ struct SettingsView: View {
                     Button(t("settings.leave"), role: .destructive) { ask(.leaveFamily) }
                 } header: { Text(t("settings.parentsOnly")) } footer: { Text(t("settings.parentsOnly.help")) }
             }
+            if !model.isDemo { DeviceStateSection() }
+            Section(t("help.title")) {
+                ForEach(isParent ? ["delay", "location", "remove", "mac"] : ["see", "blocked", "emergency"], id: \.self) { topic in
+                    DisclosureGroup(t("help.\(topic)")) { Text(t("help.\(topic).text")).font(.callout).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
             Section(t("settings.demo")) {
                 if model.isDemo {
+                    Button(t("demo.restart")) { model.enterDemo() }
                     Button(t("demo.leave")) { model.leaveDemo() }
                 } else {
                     Button(t("welcome.demo")) { if isParent { model.enterDemo() } else { ask(.demo) } }
@@ -153,6 +146,86 @@ struct SettingsView: View {
 
     private func attempt(_ work: @escaping () async throws -> Void) {
         Task { do { try await work() } catch { self.error = error.localizedDescription } }
+    }
+}
+
+// The sections that read the family are views of their own. New data arrives all the time, and redrawing the whole form
+// would drop a tap or an open menu.
+
+private struct HistorySection: View {
+    let erase: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            let retention = model.family.family.retention
+            Settled(value: retention) {
+                Picker(t("settings.retention"), selection: Binding { retention } set: { model.setRetention($0) }) {
+                    ForEach(Retention.allCases, id: \.self) { Text(t("retention.\($0.rawValue)")).tag($0) }
+                }
+            }
+            Button(t("settings.eraseHistory"), role: .destructive) { erase() }
+        } header: { Text(t("settings.privacy")) } footer: { Text(t("settings.privacy.help")) }
+    }
+}
+
+private struct FamilySection: View {
+    let remove: (ChildProfile) -> Void
+    let unpair: (Device) -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if !model.children.isEmpty {
+            Section(t("settings.family")) {
+                ForEach(model.children) { child in
+                    LabeledContent(child.name) { Button(t("settings.removeChild"), role: .destructive) { remove(child) }.accessibilityLabel(t("settings.removeNamed", child.name)) }
+                    ForEach(model.family.devices(of: child.id)) { device in
+                        LabeledContent { Button(t("settings.unpair"), role: .destructive) { unpair(device) }.accessibilityLabel(t("settings.unpairNamed", device.name)) } label: {
+                            Label(device.name, systemImage: device.symbol).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What this device is allowed to do, and the way to fix what is missing.
+private struct DeviceStateSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
+    @State private var notifies: Bool?
+
+    var body: some View {
+        let isChild = model.session.role == .child
+        let location = model.location.isAuthorized
+        Section {
+            if let notifies { row(t("device.notifications"), notifies) }
+            if isChild {
+                row(t("device.location"), location)
+                row(t("device.rules"), model.enforcer.protection != .needsPermission)
+            }
+            if notifies == false || (isChild && !location) {
+                Button(t("device.open")) { if let url = Self.settings { openURL(url) } }
+            }
+        } header: { Text(t("device.title")) }
+        .task(id: phase) { notifies = await Notifier.shared.isAuthorized() }
+    }
+
+    private static var settings: URL? {
+        #if os(iOS)
+        URL(string: UIApplication.openSettingsURLString)
+        #else
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")
+        #endif
+    }
+
+    private func row(_ title: String, _ isOn: Bool) -> some View {
+        LabeledContent(title) {
+            Label(t(isOn ? "device.on" : "device.off"), systemImage: isOn ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(isOn ? Theme.good : Theme.danger)
+        }
     }
 }
 

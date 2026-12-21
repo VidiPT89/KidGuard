@@ -60,6 +60,7 @@ struct WeeklyReportView: View {
                     }
                     WeekChart(report: report, limits: child.rules.dailyLimits).frame(height: 230)
                     Text(trendText(report)).font(.callout).foregroundStyle(Theme.secondary)
+                    Text(todayText(child)).font(.callout)
                 }
                 .card()
                 groups(child, report)
@@ -74,6 +75,18 @@ struct WeeklyReportView: View {
         let isFlat = abs(trend) < 0.02
         return Badge(text: Format.percent(trend, signed: true), symbol: isFlat ? "equal" : trend > 0 ? "arrow.up.right" : "arrow.down.right",
                      color: isFlat ? Theme.secondary : trend > 0 ? Theme.brand : Theme.good)
+    }
+
+    /// The day in a sentence, for whoever has no time for charts.
+    private func todayText(_ child: ChildProfile) -> String {
+        let day = DaySummary(status: model.status(of: child))
+        let used = Strings.duration(day.used)
+        let first = switch day.margin {
+        case nil: t("summary.used", child.name, used)
+        case 0: t("summary.even", child.name, used)
+        case .some(let margin): t(margin > 0 ? "summary.under" : "summary.over", child.name, used, Strings.duration(abs(margin)))
+        }
+        return day.topGroup.map { "\(first) \(t("summary.top", $0.name))" } ?? first
     }
 
     private func trendText(_ report: WeeklyReport) -> String {
@@ -106,10 +119,17 @@ struct WeeklyReportView: View {
         let start = model.now.addingTimeInterval(-7 * 86_400)
         let missions = model.family.missions(of: child.id).filter { $0.verdict == .approved && ($0.decidedAt ?? .distantPast) > start }
         let limits = model.family.events(of: child.id).filter { $0.topic == .limitReached && $0.date > start }.count
+        let states = model.family.requests(of: child.id).filter { $0.createdAt > start }.map(model.state)
+        let approved = states.filter { if case .approved = $0 { true } else { false } }.count
+        let declined = states.filter { if case .declined = $0 { true } else { false } }.count
+        let arrivals = model.family.events(of: child.id).filter { $0.topic == .arrived && $0.date > start }.count
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.l)], spacing: Theme.Space.l) {
             fact("\(missions.count)", t("report.missions"), "star.fill", Tint.amber.color)
             fact("\(missions.reduce(0) { $0 + $1.minutes }) min", t("report.earned"), "gift.fill", Theme.good)
             fact("\(limits)", t("report.limits"), "hourglass", Theme.brand)
+            fact("\(approved)", t("report.approved"), "checkmark.circle.fill", Theme.good)
+            fact("\(declined)", t("report.declined"), "xmark.circle.fill", Theme.danger)
+            fact("\(arrivals)", t("report.arrivals"), "mappin.circle.fill", Theme.trust)
         }
     }
 

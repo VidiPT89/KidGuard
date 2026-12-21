@@ -134,7 +134,7 @@ targets:
   KidGuardMonitor:
     templates: [ScreenTimeExtension]
     templateAttributes: { folder: Monitor }
-    sources: [Extensions/Monitor, ScreenTime, Shared/Services/SharedContainer.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Extensions/Monitor, ScreenTime, Shared/Services/SharedContainer.swift, Shared/Services/WarningText.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     info:
       path: Extensions/Monitor/Info.plist
       properties:
@@ -150,7 +150,7 @@ targets:
   KidGuardShield:
     templates: [ScreenTimeExtension]
     templateAttributes: { folder: Shield }
-    sources: [Extensions/Shield, ScreenTime, Shared/Services/SharedContainer.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Extensions/Shield, ScreenTime, Shared/Services/SharedContainer.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     info:
       path: Extensions/Shield/Info.plist
       properties:
@@ -166,7 +166,7 @@ targets:
   KidGuardShieldAction:
     templates: [ScreenTimeExtension]
     templateAttributes: { folder: ShieldAction }
-    sources: [Extensions/ShieldAction, ScreenTime, Shared/Services/SharedContainer.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Extensions/ShieldAction, ScreenTime, Shared/Services/SharedContainer.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     info:
       path: Extensions/ShieldAction/Info.plist
       properties:
@@ -182,7 +182,7 @@ targets:
   KidGuardReport:
     templates: [Extension]
     type: extensionkit-extension
-    sources: [Extensions/Report, Shared/Services/SharedContainer.swift, Shared/DesignSystem/Theme.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Extensions/Report, Shared/Services/SharedContainer.swift, Shared/DesignSystem/Theme.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     info:
       path: Extensions/Report/Info.plist
       properties:
@@ -202,7 +202,7 @@ targets:
   KidGuardWidgets:
     templates: [Extension]
     type: app-extension
-    sources: [Widgets/KidGuardWidgets.swift, Shared/Services/SharedContainer.swift, Shared/Services/WidgetSnapshot.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Widgets/KidGuardWidgets.swift, Shared/Services/SharedContainer.swift, Shared/Services/WidgetSnapshot.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     info:
       path: Widgets/iOS/Info.plist
       properties: &widgetInfo
@@ -222,7 +222,7 @@ targets:
   KidGuardMacWidgets:
     type: app-extension
     platform: macOS
-    sources: [Widgets/KidGuardWidgets.swift, Shared/Services/SharedContainer.swift, Shared/Services/WidgetSnapshot.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings]
+    sources: [Widgets/KidGuardWidgets.swift, Shared/Services/SharedContainer.swift, Shared/Services/WidgetSnapshot.swift, Shared/DesignSystem/Theme.swift, Shared/DesignSystem/Mascot.swift, Shared/DesignSystem/ShieldMark.swift, Shared/Resources/Localizable.xcstrings, Shared/Resources/PrivacyInfo.xcprivacy]
     dependencies:
       - package: KidGuardCore
     info:

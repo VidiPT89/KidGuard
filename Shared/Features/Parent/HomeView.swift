@@ -175,6 +175,7 @@ struct ChildCard: View {
                     .font(.subheadline)
                     .accessibilityElement(children: .combine)
                 }
+                WaitingNote(child: child)
                 if let reading = model.lastReading(of: child.id) {
                     HStack(spacing: Theme.Space.s) {
                         Image(systemName: "location.fill").frame(width: 22).foregroundStyle(Theme.secondary)
@@ -205,6 +206,21 @@ struct ChildCard: View {
     private func isPaused(_ status: RuleStatus) -> Bool { if case .paused = status.state { true } else { false } }
 }
 
+/// Says that a change is still on its way, instead of pretending that it is already in force.
+struct WaitingNote: View {
+    let child: ChildProfile
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let waiting = model.devicesWaiting(for: child)
+        if !waiting.isEmpty {
+            Label(t("rules.waiting", waiting.map(\.name).formatted(.list(type: .and).locale(Format.locale))), systemImage: "arrow.triangle.2.circlepath")
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.trust)
+                .accessibilityIdentifier("rules-waiting-\(child.id)")
+        }
+    }
+}
+
 struct PauseButton: View {
     let child: ChildProfile
     let isPaused: Bool
@@ -219,6 +235,7 @@ struct PauseButton: View {
             Menu {
                 Button(t("pause.30")) { model.pause(child, minutes: 30) }
                 Button(t("pause.60")) { model.pause(child, minutes: 60) }
+                Button(t("pause.120")) { model.pause(child, minutes: 120) }
                 Button(t("pause.until")) { model.pause(child, minutes: nil) }
             } label: {
                 Label(t("pause.now"), systemImage: "pause.fill")

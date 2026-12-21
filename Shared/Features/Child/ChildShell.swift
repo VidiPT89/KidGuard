@@ -43,9 +43,9 @@ struct ChildShell: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: Theme.Space.l) {
                     VStack(spacing: Theme.Space.l) { hero(child, status); actions }.frame(minWidth: 380)
-                    VStack(spacing: Theme.Space.l) { missions(child); requests(child); more }.frame(minWidth: 340)
+                    VStack(spacing: Theme.Space.l) { missions(child); requests(child); day(child); more }.frame(minWidth: 340)
                 }
-                VStack(spacing: Theme.Space.l) { hero(child, status); actions; missions(child); requests(child); more }
+                VStack(spacing: Theme.Space.l) { hero(child, status); actions; missions(child); requests(child); day(child); more }
             }
             .animation(Theme.Motion.smooth, value: status)
         }
@@ -107,6 +107,7 @@ struct ChildShell: View {
                 CheckInButton()
                 SOSButton()
             }
+            Text(t("sos.notice")).font(.footnote).foregroundStyle(Theme.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
         }
     }
 
@@ -159,9 +160,25 @@ struct ChildShell: View {
                     case .declined(let message): (message.isEmpty ? t("child.request.declined") : message, "xmark.circle.fill", Theme.danger)
                     case .expired: (t("request.expired"), "clock.badge.xmark", Theme.secondary)
                     }
-                    HStack { Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(color); Spacer(); Text(Format.time(request.createdAt)).font(.footnote).foregroundStyle(Theme.secondary) }
-                        .accessibilityElement(children: .combine)
+                    HStack {
+                        HStack { Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(color); Spacer(); Text(Format.time(request.createdAt)).font(.footnote).foregroundStyle(Theme.secondary) }
+                            .accessibilityElement(children: .combine)
+                        if model.state(of: request) == .pending {
+                            Button(t("common.cancel")) { withAnimation(Theme.Motion.smooth) { model.cancel(request) } }
+                                .buttonStyle(SoftButton()).accessibilityLabel(t("child.request.cancel")).accessibilityIdentifier("cancel-request")
+                        }
+                    }
                 }
+            }
+            .card()
+        }
+    }
+
+    @ViewBuilder private func day(_ child: ChildProfile) -> some View {
+        if child.rules.schedules.contains(where: \.isEnabled) {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                SectionTitle(t("day.title"))
+                DayPlan(rules: child.rules)
             }
             .card()
         }
@@ -305,6 +322,7 @@ struct AskView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var group: String?
+    @State private var minutes = 15
     @State private var reason = ""
 
     var body: some View {
@@ -316,17 +334,29 @@ struct AskView: View {
                     if child.style == .child { Mascot(mood: .happy).frame(width: 120, height: 120) }
                     Text(t("ask.text")).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
                     if !blocked.isEmpty {
-                        Picker(t("ask.what"), selection: $group) {
-                            Text(t("request.time")).tag(String?.none)
-                            ForEach(blocked) { Text($0.group.name).tag(Optional($0.id)) }
+                        let groups = blocked.map(\.group)
+                        Settled(value: [group ?? ""] + groups.flatMap { [$0.id, $0.name] }) {
+                            Picker(t("ask.what"), selection: $group) {
+                                Text(t("request.time")).tag(String?.none)
+                                ForEach(groups) { Text($0.name).tag(Optional($0.id)) }
+                            }
                         }
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.s) {
+                        Text(t("ask.minutes")).font(.subheadline.weight(.semibold))
+                        Picker(t("ask.minutes"), selection: $minutes) {
+                            ForEach([15, 30, 60], id: \.self) { Text(verbatim: "\($0) min").tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityIdentifier("ask-minutes")
                     }
                     TextField(t("ask.reason"), text: $reason, axis: .vertical)
                         .lineLimit(2...4).textFieldStyle(.plain).padding(Theme.Space.m)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.text.opacity(0.15)))
                     Button(t("ask.send")) {
-                        model.requestTime(group: group, reason: String(reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)))
+                        model.requestTime(group: group, minutes: minutes, reason: String(reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)))
                         dismiss()
                     }
                     .buttonStyle(PrimaryButton())

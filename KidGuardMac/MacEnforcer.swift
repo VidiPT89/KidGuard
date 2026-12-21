@@ -18,6 +18,7 @@ final class MacEnforcer: Enforcer {
 
     var onUsage: ((Int, [String: Int]) -> Void)?
     var onEvent: ((Event.Topic, String) -> Void)?
+    var onWarning: ((TimeWarning) -> Void)?
     var onProtectionChange: (() -> Void)?
 
     private(set) var isResting = false
@@ -27,6 +28,7 @@ final class MacEnforcer: Enforcer {
     private var timer: Timer?
     private var observers: [any NSObjectProtocol] = []
     private var lastStatus: RuleStatus?
+    private var lastLook = Date()
     private var lastBeat = Date()
     private var hiddenOnce: Set<pid_t> = []
     private var lastReport = Date.distantPast
@@ -140,7 +142,10 @@ final class MacEnforcer: Enforcer {
     private func enforce() {
         guard let input, !isResting else { return }
         let used = minutes
-        let status = input.status(used: used.total, byGroup: used.groups, now: Date(), calendar: calendar)
+        let now = Date()
+        let status = input.status(used: used.total, byGroup: used.groups, now: now, calendar: calendar)
+        if let lastStatus { TimeWarning.due(from: lastStatus, at: lastLook, to: status, now: now).forEach { onWarning?($0) } }
+        lastLook = now
         announce(from: lastStatus, to: status)
         lastStatus = status
 

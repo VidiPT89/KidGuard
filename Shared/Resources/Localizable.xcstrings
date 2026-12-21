@@ -477,6 +477,23 @@
         }
       }
     },
+    "apps.search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search apps"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procurar aplicações"
+          }
+        }
+      }
+    },
     "apps.usedToday": {
       "extractionState": "manual",
       "localizations": {
@@ -490,6 +507,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ hoje"
+          }
+        }
+      }
+    },
+    "ask.minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much time?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto tempo?"
           }
         }
       }
@@ -1276,6 +1310,23 @@
         }
       }
     },
+    "child.request.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel request"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar pedido"
+          }
+        }
+      }
+    },
     "child.request.declined": {
       "extractionState": "manual",
       "localizations": {
@@ -1990,6 +2041,40 @@
         }
       }
     },
+    "day.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora"
+          }
+        }
+      }
+    },
+    "day.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My day"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O meu dia"
+          }
+        }
+      }
+    },
     "days.every": {
       "extractionState": "manual",
       "localizations": {
@@ -2109,6 +2194,23 @@
         }
       }
     },
+    "demo.restart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart the demo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recomeçar a demonstração"
+          }
+        }
+      }
+    },
     "demo.view": {
       "extractionState": "manual",
       "localizations": {
@@ -2122,6 +2224,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver: %@"
+          }
+        }
+      }
+    },
+    "device.location": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localização"
+          }
+        }
+      }
+    },
+    "device.notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificações"
+          }
+        }
+      }
+    },
+    "device.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desligado"
+          }
+        }
+      }
+    },
+    "device.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligado"
+          }
+        }
+      }
+    },
+    "device.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open system settings"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir as definições do sistema"
+          }
+        }
+      }
+    },
+    "device.rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits and schedules"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limites e horários"
+          }
+        }
+      }
+    },
+    "device.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo"
           }
         }
       }
@@ -2428,6 +2649,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leitura e estudo"
+          }
+        }
+      }
+    },
+    "help.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why is my screen blocked?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porque é que o meu ecrã está bloqueado?"
+          }
+        }
+      }
+    },
+    "help.blocked.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The block screen says why: the time is up, a schedule is on or your parents paused it. You can always ask for more time."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ecrã de bloqueio diz porquê: o tempo acabou, está a decorrer um horário ou os teus pais fizeram uma pausa. Podes sempre pedir mais tempo."
+          }
+        }
+      }
+    },
+    "help.delay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why has a change not arrived yet?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porque é que uma alteração ainda não chegou?"
+          }
+        }
+      }
+    },
+    "help.delay.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system decides when to deliver it. Until the child's device confirms, KidGuard shows that it is waiting. Opening KidGuard on that device speeds it up."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É o sistema que decide quando a entrega. Até o dispositivo da criança confirmar, a KidGuard mostra que está à espera. Abrir a KidGuard nesse dispositivo ajuda a acelerar."
+          }
+        }
+      }
+    },
+    "help.emergency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is SOS an emergency number?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SOS é um número de emergência?"
+          }
+        }
+      }
+    },
+    "help.emergency.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No. It only alerts your parents, and it needs internet. If you are in danger, call 112 or your local emergency number."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não. Só avisa os teus pais e precisa de internet. Se estiveres em perigo, liga 112 ou para o número de emergência do sítio onde estás."
+          }
+        }
+      }
+    },
+    "help.location": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why is the location old?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porque é que a localização é antiga?"
+          }
+        }
+      }
+    },
+    "help.location.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To save battery, a new one is recorded when the child moves. If it stays old, check that the device is on, has internet and that location is set to Always."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para poupar bateria, só é registada uma nova quando a criança se desloca. Se continuar antiga, confirma que o dispositivo está ligado, tem internet e que a localização está em Sempre."
+          }
+        }
+      }
+    },
+    "help.mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do I need on a Mac?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que é preciso num Mac?"
+          }
+        }
+      }
+    },
+    "help.mac.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The child has to use a standard account. An administrator can close or remove any app, KidGuard included."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A criança tem de usar uma conta padrão. Um administrador pode fechar ou remover qualquer aplicação, incluindo a KidGuard."
+          }
+        }
+      }
+    },
+    "help.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What happens if the child removes the app?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E se a criança apagar a aplicação?"
+          }
+        }
+      }
+    },
+    "help.remove.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iPhone and iPad, removing apps is switched off while KidGuard is active. If a device stops reporting, you are warned here."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No iPhone e no iPad, apagar aplicações fica desligado enquanto a KidGuard estiver ativa. Se um dispositivo deixar de dar sinal, recebes um aviso aqui."
+          }
+        }
+      }
+    },
+    "help.see": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What can my parents see?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que é que os meus pais podem ver?"
+          }
+        }
+      }
+    },
+    "help.see.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only what is listed under What my parents see, on your home screen. Never your messages, calls or photos."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só o que está em O que os meus pais veem, no teu ecrã inicial. Nunca as tuas mensagens, chamadas ou fotografias."
+          }
+        }
+      }
+    },
+    "help.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuda"
+          }
+        }
+      }
+    },
+    "holiday.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "School starts again on"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As aulas recomeçam a"
+          }
+        }
+      }
+    },
+    "holiday.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "School and study schedules rest. Bedtime and limits stay."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os horários de escola e estudo descansam. A hora de dormir e os limites mantêm-se."
+          }
+        }
+      }
+    },
+    "holiday.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "School holidays"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Férias escolares"
           }
         }
       }
@@ -2938,6 +3465,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "agora"
+          }
+        }
+      }
+    },
+    "map.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location is off on %@'s devices."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A localização está desligada nos dispositivos de %@."
+          }
+        }
+      }
+    },
+    "map.old": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the last known location."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a última localização conhecida."
           }
         }
       }
@@ -3860,6 +4421,23 @@
         }
       }
     },
+    "notify.rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your parents changed the rules. Open KidGuard to see them."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os teus pais mudaram as regras. Abre a KidGuard para as veres."
+          }
+        }
+      }
+    },
     "notify.sos.push": {
       "extractionState": "manual",
       "localizations": {
@@ -4128,6 +4706,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ligar o dispositivo de %@"
+          }
+        }
+      }
+    },
+    "pause.120": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For 2 hours"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante 2 horas"
           }
         }
       }
@@ -4727,6 +5322,40 @@
         }
       }
     },
+    "report.approved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "requests approved"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pedidos aprovados"
+          }
+        }
+      }
+    },
+    "report.arrivals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arrivals at places"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chegadas a locais"
+          }
+        }
+      }
+    },
     "report.average": {
       "extractionState": "manual",
       "localizations": {
@@ -4740,6 +5369,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "em média por dia"
+          }
+        }
+      }
+    },
+    "report.declined": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "requests declined"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pedidos recusados"
           }
         }
       }
@@ -5186,6 +5832,23 @@
         }
       }
     },
+    "rules.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the device to confirm: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À espera que o dispositivo confirme: %@"
+          }
+        }
+      }
+    },
     "scan.denied": {
       "extractionState": "manual",
       "localizations": {
@@ -5305,6 +5968,23 @@
         }
       }
     },
+    "schedule.familyTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family time"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo em família"
+          }
+        }
+      }
+    },
     "schedule.help": {
       "extractionState": "manual",
       "localizations": {
@@ -5369,6 +6049,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Novo horário"
+          }
+        }
+      }
+    },
+    "schedule.overlap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlaps with %@. The one that ends last counts."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrepõe-se a %@. Conta o que acabar mais tarde."
           }
         }
       }
@@ -6263,13 +6960,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Their name, their battery and, on a Mac, the list of installed apps."
+            "value": "Their name, their battery, whether location is on, whether the rules arrived and, on a Mac, the list of installed apps."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O nome, a bateria e, no Mac, a lista de aplicações instaladas."
+            "value": "O nome, a bateria, se a localização está ligada, se as regras já chegaram e, no Mac, a lista de aplicações instaladas."
           }
         }
       }
@@ -6631,6 +7328,23 @@
         }
       }
     },
+    "sos.notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In danger? Call 112. SOS only alerts your parents."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em perigo? Liga 112. O SOS só avisa os teus pais."
+          }
+        }
+      }
+    },
     "sos.sent": {
       "extractionState": "manual",
       "localizations": {
@@ -6746,6 +7460,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "A estudar"
+          }
+        }
+      }
+    },
+    "summary.even": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@ used %@, exactly the limit."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje, %@ usou %@, exatamente o limite."
+          }
+        }
+      }
+    },
+    "summary.over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@ used %@, %@ over the limit."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje, %@ usou %@, %@ acima do limite."
+          }
+        }
+      }
+    },
+    "summary.top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most of it in %@."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que mais usou foi %@."
+          }
+        }
+      }
+    },
+    "summary.under": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@ used %@, %@ under the limit."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje, %@ usou %@, %@ abaixo do limite."
+          }
+        }
+      }
+    },
+    "summary.used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@ used %@."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje, %@ usou %@."
           }
         }
       }
@@ -6882,6 +7681,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Igual para todos"
+          }
+        }
+      }
+    },
+    "time.copyFrom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy from %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar de %@"
           }
         }
       }
@@ -7290,6 +8106,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apenas demonstração"
+          }
+        }
+      }
+    },
+    "warning.day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d minutes of screen time left today."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam %d minutos de tempo de ecrã hoje."
+          }
+        }
+      }
+    },
+    "warning.day.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One minute left. Time to save what you are doing."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta um minuto. É altura de guardares o que estás a fazer."
+          }
+        }
+      }
+    },
+    "warning.group": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %d minutes left today."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: faltam %d minutos hoje."
+          }
+        }
+      }
+    },
+    "warning.schedule": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starts in %d minutes."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ começa dentro de %d minutos."
           }
         }
       }

@@ -21,7 +21,8 @@ extension View {
     /// Sheets on the Mac take the size of their content, so they need one.
     @ViewBuilder func sheetFrame(width: CGFloat = 480, height: CGFloat = 560) -> some View {
         #if os(macOS)
-        frame(width: width, height: height)
+        // On a small screen the buttons at the bottom would end up out of reach.
+        frame(width: width, height: min(height, max(400, (NSScreen.main?.visibleFrame.height ?? 800) - 110)))
         #else
         self
         #endif
@@ -93,6 +94,20 @@ struct SectionTitle: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text).font(.display(.title3)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Redraws only when `value` changes. An open menu that is redrawn stops answering taps, and new data can arrive at any moment.
+struct Settled<Value: Equatable & Sendable, Content: View>: View {
+    let value: Value
+    @ViewBuilder let content: () -> Content
+    var body: some View { Inner(value: value, content: content).equatable() }
+
+    private struct Inner: View, Equatable {
+        nonisolated let value: Value
+        let content: () -> Content
+        var body: some View { content() }
+        nonisolated static func == (a: Inner, b: Inner) -> Bool { a.value == b.value }
     }
 }
 
@@ -217,12 +232,7 @@ struct StatusLook {
 
 extension Schedule {
     @MainActor var title: String {
-        switch kind {
-        case .bedtime: t("schedule.bedtime")
-        case .school: t("schedule.school")
-        case .study: t("schedule.study")
-        case .custom: name.isEmpty ? t("schedule.custom") : name
-        }
+        WarningText.name(of: self, Strings(Preferences.shared.language))
     }
     var symbol: String {
         switch kind {

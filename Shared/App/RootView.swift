@@ -95,24 +95,27 @@ struct DemoBanner: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let children = model.children, current = model.currentChild
         HStack(spacing: Theme.Space.s) {
             Label(t("demo.badge"), systemImage: "sparkles").font(.footnote.weight(.bold)).lineLimit(1)
                 .accessibilityIdentifier("demo-banner")
             Spacer(minLength: Theme.Space.s)
-            Menu {
-                Button(t("demo.parents")) { model.viewDemo(as: nil) }
-                ForEach(model.children) { child in Button(child.name) { model.viewDemo(as: child.id) } }
-                Divider()
-                Button(t("demo.leave")) { model.leaveDemo() }
-            } label: {
-                Label(t("demo.view", model.currentChild?.name ?? t("demo.parents")), systemImage: "person.2.fill").font(.footnote.weight(.semibold)).lineLimit(1)
+            Settled(value: children.map(\.name) + [current?.id ?? ""]) {
+                Menu {
+                    Button(t("demo.parents")) { model.viewDemo(as: nil) }
+                    ForEach(children) { child in Button(child.name) { model.viewDemo(as: child.id) } }
+                    Divider()
+                    Button(t("demo.leave")) { model.leaveDemo() }
+                } label: {
+                    Label(t("demo.view", current?.name ?? t("demo.parents")), systemImage: "person.2.fill").font(.footnote.weight(.semibold)).lineLimit(1)
+                }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                #endif
+                .frame(minHeight: Theme.minimumTarget)
+                .accessibilityIdentifier("demo-menu")
             }
-            #if os(macOS)
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            #endif
-            .frame(minHeight: Theme.minimumTarget)
-            .accessibilityIdentifier("demo-menu")
         }
         .padding(.horizontal, Theme.Space.l)
         .foregroundStyle(Theme.onFill)

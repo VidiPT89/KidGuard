@@ -50,6 +50,7 @@ final class AppModel {
     @ObservationIgnored private let makeEnforcer: @MainActor () -> any Enforcer
     @ObservationIgnored private var warnedDevices: Set<String> = []
     @ObservationIgnored private var lastHeartbeat = Date.distantPast
+    @ObservationIgnored private var lastRulesNotice = Date.distantPast
     @ObservationIgnored private var lastSnapshot: WidgetSnapshot?
     @ObservationIgnored private let store = SharedContainer.store
 
@@ -101,6 +102,17 @@ final class AppModel {
     func status(of child: ChildProfile) -> RuleStatus {
         family.status(of: child.id, now: now, calendar: calendar)
             ?? RuleEngine(calendar: calendar).status(rules: child.rules, used: 0, usedByGroup: [:], grants: [], redeemed: 0, now: now)
+    }
+
+    /// Devices that have not said yet that the latest rules are in force there.
+    func devicesWaiting(for child: ChildProfile) -> [Device] {
+        family.devices(of: child.id).filter { family.family.approvedDevices.contains($0.id) && !$0.applies(child) }
+    }
+
+    /// True when every device that could tell where the child is says that it may not.
+    func isLocationOff(for childID: String) -> Bool {
+        let devices = family.devices(of: childID)
+        return !devices.isEmpty && devices.allSatisfy { $0.sharesLocation == false }
     }
 
     func lastReading(of childID: String) -> Reading? { family.readings(of: childID).last }
@@ -162,6 +174,7 @@ final class AppModel {
         enforcer = DemoEnforcer()
         let service = DemoSyncService(calendar: calendar) { [weak self] in self?.clock ?? Date() }
         service.onEvent = { [weak self] in self?.handle($0) }
+        service.devices = { [weak self] in self?.family.devices(of: $0) ?? [] }
         sync = service
         Task { await service.start() }
         tick = Date()
@@ -456,6 +469,7 @@ final class AppModel {
         self.enforcer = enforcer
         enforcer.onUsage = { [weak self] total, groups in self?.recordUsage(total, groups) }
         enforcer.onEvent = { [weak self] topic, subject in self?.log(topic, subject) }
+        enforcer.onWarning = { Notifier.shared.post(id: "time-warning", title: "KidGuard", body: WarningText.describe($0, Strings(Preferences.shared.language))) }
         enforcer.onProtectionChange = { [weak self] in self?.heartbeat(force: true) }
     }
 
@@ -513,10 +527,14 @@ final class AppModel {
     /// Tells the parents this device is still protected.
     private func heartbeat(force: Bool) {
         guard !isDemo, stage == .child, var device = family.devices[session.deviceID] else { return }
-        guard force || Date().timeIntervalSince(lastHeartbeat) >= ProtectionMonitor.heartbeat else { return }
+        // Parents wait for this to know that a change arrived.
+        let applied = enforcer.protection == .needsPermission || !family.family.approvedDevices.contains(device.id) ? nil : currentChild?.updatedAt
+        guard force || applied != device.rulesVersion || Date().timeIntervalSince(lastHeartbeat) >= ProtectionMonitor.heartbeat else { return }
         lastHeartbeat = Date()
         device.battery = DeviceInfo.battery
         device.protection = enforcer.protection
+        device.rulesVersion = applied
+        device.sharesLocation = location.isSharing
         commit(stamped(device))
         let apps = enforcer.installedApps
         if !apps.isEmpty, family.appLists[device.id]?.apps != apps {
@@ -533,11 +551,15 @@ final class AppModel {
         changed()
     }
 
-    func requestTime(group: String?, reason: String) {
+    func requestTime(group: String?, minutes: Int? = nil, reason: String) {
         guard let childID = session.childID else { return }
+        // Asking again replaces what is still waiting, so parents never get a pile of equal requests.
+        remove(family.requests(of: childID).filter { $0.groupID == group && state(of: $0) == .pending }.map { (.request, $0.id) })
         Feedback.play(.success)
-        commit(TimeRequest(childID: childID, groupID: group, reason: reason, createdAt: clock))
+        commit(TimeRequest(childID: childID, groupID: group, minutes: minutes, reason: reason, createdAt: clock))
     }
+
+    func cancel(_ request: TimeRequest) { remove([(.request, request.id)]) }
 
     func report(_ mission: Mission) {
         Feedback.play(.success)
@@ -591,6 +613,7 @@ final class AppModel {
     private func receive(_ records: [SyncRecord]) {
         let isFirstSync = !isDemo && family.children.isEmpty
         var fresh: [SyncRecord] = []
+        let rulesBefore = session.role == .child ? currentChild?.rules : nil
         withAnimation(Theme.Motion.smooth) {
             fresh = records.filter { family.apply($0) }
         }
@@ -611,6 +634,17 @@ final class AppModel {
         }
         changed()
         if session.role == .parent { prune() }
+        if stage == .child, !isDemo {
+            if let rulesBefore, let rules = currentChild?.rules, rules != rulesBefore { tellAboutRules() }
+            heartbeat(force: false)
+        }
+    }
+
+    /// The child hears that something changed. A parent trying values does not set off one alert per tap.
+    private func tellAboutRules() {
+        guard clock.timeIntervalSince(lastRulesNotice) > 600 else { return }
+        lastRulesNotice = clock
+        notifyChild("rules", t("notify.rules"))
     }
 
     private func decode<T: Syncable>(_ type: T.Type, _ data: Data) -> T? { try? JSONDecoder().decode(type, from: data) }

@@ -86,6 +86,11 @@ struct FamilyMapView: View {
             } else {
                 Text(t("map.none")).foregroundStyle(Theme.secondary)
             }
+            if model.isLocationOff(for: child.id) {
+                Label(t("map.off", child.name), systemImage: "location.slash.fill").font(.subheadline).foregroundStyle(Theme.danger)
+            } else if let reading, model.now.timeIntervalSince(reading.date) > 3600 {
+                Label(t("map.old"), systemImage: "clock.arrow.circlepath").font(.subheadline).foregroundStyle(Theme.secondary)
+            }
             Button { model.askLocation(of: child.id) } label: {
                 HStack {
                     if isLocating { ProgressView().controlSize(.small) } else { Image(systemName: "location.magnifyingglass") }

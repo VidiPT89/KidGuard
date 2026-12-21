@@ -30,8 +30,8 @@ struct RequestsView: View {
     }
 
     private func subject(_ request: TimeRequest) -> String {
-        guard let id = request.groupID else { return t("request.time") }
-        return t("request.group", model.family.children[request.childID]?.rules.groups.first { $0.id == id }?.name ?? "")
+        let subject = request.groupID.map { id in t("request.group", model.family.children[request.childID]?.rules.groups.first { $0.id == id }?.name ?? "") } ?? t("request.time")
+        return request.minutes.map { "\(subject) · \(Strings.duration($0))" } ?? subject
     }
 
     private func card(_ request: TimeRequest) -> some View {
@@ -55,6 +55,7 @@ struct RequestsView: View {
                 ForEach([15, 30, 60], id: \.self) { minutes in
                     Button { model.answer(request, minutes: minutes) } label: { Text(verbatim: "+\(minutes) min") }
                         .buttonStyle(SoftButton(color: Theme.good, isWide: true))
+                        .overlay { if minutes == request.minutes { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.good, lineWidth: 2) } }
                         .accessibilityLabel(t("request.approve", minutes))
                         .accessibilityIdentifier("approve-\(minutes)-\(request.id)")
                 }

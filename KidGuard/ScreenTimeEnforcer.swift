@@ -7,6 +7,7 @@ import KidGuardCore
 final class ScreenTimeEnforcer: Enforcer {
     var onUsage: ((Int, [String: Int]) -> Void)?
     var onEvent: ((Event.Topic, String) -> Void)?
+    var onWarning: ((TimeWarning) -> Void)?
     var onProtectionChange: (() -> Void)?
     let installedApps: [InstalledApp] = []
 

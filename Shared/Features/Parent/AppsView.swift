@@ -103,13 +103,15 @@ private struct GroupCard: View {
                 Spacer(minLength: 0)
                 Button(action: edit) { Image(systemName: "pencil") }.buttonStyle(RoundIcon()).accessibilityLabel(t("apps.edit", group.name))
             }
-            Picker(t("apps.policy"), selection: Binding { PolicyChoice(group.policy) } set: { set($0.policy(keeping: group.policy)) }) {
-                ForEach(PolicyChoice.allCases, id: \.self) { Text(t("policy.\($0.rawValue)")).tag($0) }
+            Settled(value: group) {
+                Picker(t("apps.policy"), selection: Binding { PolicyChoice(group.policy) } set: { set($0.policy(keeping: group.policy)) }) {
+                    ForEach(PolicyChoice.allCases, id: \.self) { Text(t("policy.\($0.rawValue)")).tag($0) }
+                }
+                .labelsHidden()
+                #if os(iOS)
+                .pickerStyle(.menu)
+                #endif
             }
-            .labelsHidden()
-            #if os(iOS)
-            .pickerStyle(.menu)
-            #endif
             if case .limited(let minutes) = group.policy {
                 HStack {
                     ProgressView(value: min(1, Double(status.used) / Double(max(1, minutes)))).tint(status.isBlocked ? Theme.danger : group.tint.color)
@@ -160,6 +162,7 @@ enum PolicyChoice: String, CaseIterable {
 private struct GroupEditor: View {
     let child: ChildProfile
     @State var group: AppGroup
+    @State private var search = ""
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
@@ -177,7 +180,8 @@ private struct GroupEditor: View {
                 if hasTouchDevice { Section { Label(t("apps.chooseOnDevice", child.name), systemImage: "ipad.and.iphone").font(.callout) } }
                 if !apps.isEmpty {
                     Section(t("apps.mac")) {
-                        ForEach(apps) { app in
+                        if apps.count > 8 { TextField(t("apps.search"), text: $search) }
+                        ForEach(apps.filter { search.isEmpty || $0.name.localizedStandardContains(search) }) { app in
                             Toggle(isOn: Binding { group.macApps.contains(app.bundleID) } set: { if $0 { group.macApps.insert(app.bundleID) } else { group.macApps.remove(app.bundleID) } }) {
                                 HStack { AppIcon(app: app); Text(app.name) }
                             }

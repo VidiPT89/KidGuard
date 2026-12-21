@@ -52,7 +52,7 @@ struct TimeLeftView: View {
                         Circle().fill(child.tint.color.gradient).frame(width: 24, height: 24)
                             .overlay(Text(child.name.prefix(1)).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(Theme.background))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(child.name).font(.caption.weight(.semibold)).lineLimit(1)
+                            Text(child.name).font(.caption.weight(.semibold)).lineLimit(1).privacySensitive()
                             Text(!isToday ? "–" : child.isBlocked ? strings("widget.blocked") : child.remaining.map(Strings.duration) ?? strings("time.noLimit"))
                                 .font(.system(.headline, design: .rounded, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                             if family == .systemMedium, isToday { ProgressView(value: child.progress).tint(child.progress > 0.9 ? Theme.danger : Theme.brand) }

@@ -8,6 +8,8 @@ protocol Enforcer: AnyObject {
     /// Total minutes and minutes per group used today on this device.
     var onUsage: ((Int, [String: Int]) -> Void)? { get set }
     var onEvent: ((Event.Topic, String) -> Void)? { get set }
+    /// Only on a Mac. Elsewhere the monitor extension warns the child, even with the app closed.
+    var onWarning: ((TimeWarning) -> Void)? { get set }
     var onProtectionChange: (() -> Void)? { get set }
     var installedApps: [InstalledApp] { get }
     func authorize() async throws
@@ -21,6 +23,7 @@ final class DemoEnforcer: Enforcer {
     let protection = Device.Protection.active
     var onUsage: ((Int, [String: Int]) -> Void)?
     var onEvent: ((Event.Topic, String) -> Void)?
+    var onWarning: ((TimeWarning) -> Void)?
     var onProtectionChange: (() -> Void)?
     let installedApps: [InstalledApp] = []
     func authorize() async throws {}

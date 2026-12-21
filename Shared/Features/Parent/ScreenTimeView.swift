@@ -29,6 +29,7 @@ struct ScreenTimeView: View {
                 }
                 limits(child)
                 schedules(child)
+                holidays(child)
             } else {
                 EmptyState(mood: .asleep, title: t("home.empty.title"), message: t("home.empty.text")).card()
             }
@@ -52,6 +53,7 @@ struct ScreenTimeView: View {
             .frame(width: 190, height: 190)
             .accessibilityElement(children: .combine)
             Badge(text: look.title, symbol: look.symbol, color: look.color)
+            WaitingNote(child: child)
             HStack(spacing: Theme.Space.s) {
                 ForEach([15, 30, 60], id: \.self) { minutes in
                     Button { Feedback.play(.success); model.give(minutes, to: child.id) } label: { Text(verbatim: "+\(minutes)") }
@@ -81,18 +83,20 @@ struct ScreenTimeView: View {
             HStack {
                 SectionTitle(t("time.limits"))
                 Spacer()
-                Menu(t("time.applyAll")) {
-                    ForEach([60, 90, 120, 150, 180, 240], id: \.self) { minutes in
-                        Button(Strings.duration(minutes)) {
-                            model.update(child) { $0.rules.dailyLimits = Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, minutes) }) }
+                Settled(value: child.id) {
+                    Menu(t("time.applyAll")) {
+                        ForEach([60, 90, 120, 150, 180, 240], id: \.self) { minutes in
+                            Button(Strings.duration(minutes)) {
+                                model.update(child) { $0.rules.dailyLimits = Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, minutes) }) }
+                            }
                         }
+                        Button(t("time.noLimit")) { model.update(child) { $0.rules.dailyLimits = [:] } }
                     }
-                    Button(t("time.noLimit")) { model.update(child) { $0.rules.dailyLimits = [:] } }
+                    .font(.subheadline.weight(.semibold))
+                    #if os(macOS)
+                    .fixedSize()
+                    #endif
                 }
-                .font(.subheadline.weight(.semibold))
-                #if os(macOS)
-                .fixedSize()
-                #endif
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: Theme.Space.xl)], spacing: Theme.Space.xs) {
                 ForEach(Weekday.mondayFirst, id: \.self) { day in LimitRow(child: child, day: day) }
@@ -101,16 +105,81 @@ struct ScreenTimeView: View {
         .card()
     }
 
+    /// Good starting points, all of them editable before saving.
+    private var templates: [Schedule] {
+        [Schedule(id: "bedtime", kind: .bedtime, days: Set(Weekday.allCases), start: TimeOfDay(21, 30), end: TimeOfDay(7, 0)),
+         Schedule(id: "school", kind: .school, days: Weekday.schoolDays, start: TimeOfDay(8, 30), end: TimeOfDay(16, 0)),
+         Schedule(id: "study", kind: .study, days: Weekday.schoolDays, start: TimeOfDay(17, 30), end: TimeOfDay(18, 30)),
+         Schedule(id: "family", kind: .custom, name: t("schedule.familyTime"), days: Set(Weekday.allCases), start: TimeOfDay(19, 30), end: TimeOfDay(20, 30)),
+         Schedule(id: "custom", kind: .custom, days: Weekday.schoolDays, start: TimeOfDay(18, 0), end: TimeOfDay(19, 0))]
+    }
+
+    /// Adds what is missing. Schedules that are already there stay as they are.
+    private func copySchedules(from other: ChildProfile, to child: ChildProfile) {
+        Feedback.play(.success)
+        withAnimation(Theme.Motion.smooth) {
+            model.update(child) { item in
+                for schedule in other.rules.schedules where !item.rules.schedules.contains(where: { $0.with(id: schedule.id) == schedule }) {
+                    item.rules.schedules.append(schedule.with(id: UUID().uuidString))
+                }
+            }
+        }
+    }
+
+    private func holidays(_ child: ChildProfile) -> some View {
+        let calendar = model.calendar
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: model.now)) ?? model.now
+        let isOn = child.rules.isOnHoliday(at: model.now)
+        return VStack(alignment: .leading, spacing: Theme.Space.m) {
+            Toggle(isOn: Binding { isOn } set: { value in
+                withAnimation(Theme.Motion.smooth) {
+                    model.update(child) { $0.rules.holidayUntil = value ? calendar.date(byAdding: .day, value: 7, to: tomorrow) : nil }
+                }
+            }) {
+                HStack(spacing: Theme.Space.m) {
+                    SymbolTile(symbol: "beach.umbrella.fill", color: Tint.amber.color)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("holiday.title")).font(.headline)
+                        Text(t("holiday.text")).font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
+                }
+            }
+            .toggleStyle(.switch)
+            .accessibilityIdentifier("holiday")
+            if isOn, let until = child.rules.holidayUntil {
+                DatePicker(t("holiday.back"), selection: Binding { until } set: { date in
+                    model.update(child) { $0.rules.holidayUntil = max(tomorrow, calendar.startOfDay(for: date)) }
+                }, in: tomorrow..., displayedComponents: .date)
+                .environment(\.locale, Format.locale)
+                .accessibilityIdentifier("holiday-until")
+            }
+        }
+        .card()
+    }
+
     private func schedules(_ child: ChildProfile) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        let others = model.children.filter { $0.id != child.id && !$0.rules.schedules.isEmpty }
+        return VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack {
                 SectionTitle(t("time.schedules"))
                 Spacer()
-                Button { editing = Schedule(kind: .custom, days: Weekday.schoolDays, start: TimeOfDay(18), end: TimeOfDay(19)) } label: {
-                    Label(t("common.add"), systemImage: "plus")
+                Settled(value: [child] + others) {
+                    Menu {
+                        ForEach(templates) { template in Button { editing = template.with(id: UUID().uuidString) } label: { Label(template.title, systemImage: template.symbol) } }
+                        ForEach(others) { other in
+                            Button { copySchedules(from: other, to: child) } label: { Label(t("time.copyFrom", other.name), systemImage: "doc.on.doc") }
+                        }
+                    } label: { Label(t("common.add"), systemImage: "plus") }
+                    #if os(macOS)
+                    .menuStyle(.button)
+                    .fixedSize()
+                    #endif
+                    .menuIndicator(.hidden)
+                    .buttonStyle(SoftButton())
+                    .accessibilityIdentifier("add-schedule")
                 }
-                .buttonStyle(SoftButton())
             }
+            if child.rules.schedules.contains(where: \.isEnabled) { DayPlan(rules: child.rules, showsList: false) }
             if child.rules.schedules.isEmpty { Text(t("time.schedules.empty")).foregroundStyle(Theme.secondary) }
             ForEach(child.rules.schedules) { schedule in
                 HStack(spacing: Theme.Space.m) {
@@ -231,6 +300,9 @@ struct ScheduleEditor: View {
                     Text(isTooShort ? t("schedule.short") : schedule.end <= schedule.start ? t("schedule.overnight") : t("schedule.help"))
                         .foregroundStyle(isTooShort ? Theme.danger : Theme.secondary)
                 }
+                if let other = overlapping {
+                    Section { Label(t("schedule.overlap", other.title), systemImage: "info.circle").foregroundStyle(Theme.secondary) }
+                }
                 Section(t("schedule.days")) {
                     FlowLayout(spacing: 6) {
                         ForEach(Weekday.mondayFirst, id: \.self) { day in
@@ -275,6 +347,9 @@ struct ScheduleEditor: View {
         .environment(\.locale, model.preferences.language.locale)
         .sheetFrame()
     }
+
+    /// Overlapping is allowed, but worth knowing before saving.
+    private var overlapping: Schedule? { child.rules.schedules.first { $0.id != schedule.id && $0.isEnabled && $0.overlaps(schedule) } }
 
     /// Screen Time does not follow anything shorter than fifteen minutes.
     private var isTooShort: Bool {

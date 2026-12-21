@@ -27,6 +27,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         #endif
     }
 
+    /// Nil until the person has answered.
+    var isSharing: Bool? { authorization == .notDetermined ? nil : isAuthorized }
+
     /// iOS only offers "Always" after "While Using", so this may take two rounds.
     func requestAuthorization() {
         #if os(iOS)

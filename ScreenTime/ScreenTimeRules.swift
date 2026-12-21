@@ -118,12 +118,15 @@ enum ScreenTimeRules {
         if let allowance = status.allowance {
             let own = allowance - input.usedElsewhere
             watch("total|\(own)", minutes: own, known: counted.total, selection: nil)
+            for mark in TimeWarning.dayMarks { watch("total|\(own - mark)", minutes: own - mark, known: counted.total, selection: nil) }
         }
         for item in status.groups {
             guard let selection = chosen[item.id], !(selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty && selection.webDomainTokens.isEmpty) else { continue }
             let known = counted.byGroup[item.id] ?? 0
             for minutes in stride(from: step, through: 4 * 60, by: step) { watch("\(item.id)|\(minutes)", minutes: minutes, known: known, selection: selection) }
-            if let remaining = item.remaining { watch("\(item.id)|\(known + remaining)", minutes: known + remaining, known: known, selection: selection) }
+            if let remaining = item.remaining {
+                for left in [0, TimeWarning.groupMark] { watch("\(item.id)|\(known + remaining - left)", minutes: known + remaining - left, known: known, selection: selection) }
+            }
         }
 
         center.stopMonitoring()
@@ -134,7 +137,8 @@ enum ScreenTimeRules {
         for schedule in input.rules.schedules.filter(\.isEnabled).prefix(17) {
             try? center.startMonitoring(DeviceActivityName("schedule|\(schedule.id)"), during: DeviceActivitySchedule(
                 intervalStart: DateComponents(hour: schedule.start.hour, minute: schedule.start.minute),
-                intervalEnd: DateComponents(hour: schedule.end.hour, minute: schedule.end.minute), repeats: true))
+                intervalEnd: DateComponents(hour: schedule.end.hour, minute: schedule.end.minute), repeats: true,
+                warningTime: DateComponents(minute: TimeWarning.scheduleMark)))
         }
         if let until = input.rules.pause?.until { watchEnd(until, as: pause, now: now, center: center) }
         if let end = input.grants.filter({ $0.isRunning(at: now) }).map({ $0.createdAt.addingTimeInterval(Double($0.minutes) * 60) }).min() {
@@ -153,9 +157,10 @@ enum ScreenTimeRules {
 
     // MARK: Called by the extension
 
-    static func thresholdReached(_ event: String, now: Date = Date()) {
+    /// Returns what the child should be told.
+    static func thresholdReached(_ event: String, now: Date = Date()) -> [TimeWarning] {
         let parts = event.split(separator: "|").map(String.init)
-        guard parts.count == 2, let minutes = Int(parts[1]), let input else { return }
+        guard parts.count == 2, let minutes = Int(parts[1]), let input else { return [] }
         let before = status(now: now)
         var counted = usage(now: now)
         if parts[0] == "total" {
@@ -168,11 +173,19 @@ enum ScreenTimeRules {
         applyShields(now: now)
         leaveUsage(counted, input: input, now: now)
 
-        guard let before, let after = status(now: now) else { return }
+        guard let before, let after = status(now: now) else { return [] }
         if after.remaining == 0, before.remaining != 0 { leaveEvent(.limitReached, "", input: input, now: now) }
         for (old, new) in zip(before.groups, after.groups) where new.remaining == 0 && old.remaining != 0 {
             leaveEvent(.groupLimitReached, new.group.name, input: input, now: now)
         }
+        return TimeWarning.due(from: before, at: now, to: after, now: now)
+    }
+
+    /// The schedule about to start, unless today is not one of its days or the screen is already closed.
+    static func scheduleComing(_ activity: DeviceActivityName, now: Date = Date()) -> TimeWarning? {
+        guard let status = status(now: now), !status.isBlocked, let next = status.next, activity.rawValue == "schedule|\(next.schedule.id)",
+              next.start.timeIntervalSince(now) <= Double(TimeWarning.scheduleMark * 60 + 60) else { return nil }
+        return .schedule(next, minutes: TimeWarning.scheduleMark)
     }
 
     private static func leaveUsage(_ counted: Counted, input: EnforcementInput, now: Date) {
