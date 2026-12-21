@@ -1,0 +1,65 @@
+# Manual checks
+
+What automated tests and the simulator cannot prove. Nothing on this list has been confirmed yet unless it is ticked.
+
+You need a paid Apple Developer team, a parent device, a child's iPhone or iPad in the same Family Sharing group, and a Mac with a standard account for the child. The parent and the child use different Apple Accounts.
+
+## Before the first signed build
+
+- [ ] Set `DEVELOPMENT_TEAM` in `project.yml`, run `xcodegen generate` and let Xcode register the identifiers
+- [ ] Create the App Group and the iCloud container used in the entitlement files
+- [ ] Ask Apple for the Family Controls distribution entitlement, for the app **and** each Screen Time extension (development builds work without it)
+- [ ] Before distributing, deploy the CloudKit schema to production, with a queryable index on `recordName` for the `Alert` type
+- [ ] Sign the Mac app with Developer ID and notarise it
+
+## Pairing and sync
+
+- [ ] The QR code opens the invitation on the child's device, by scanner and by link
+- [ ] A wrong code is refused, and the device only connects after the parent confirms it with the PIN
+- [ ] A new limit reaches the child's device; one made with no network arrives later
+- [ ] A disconnected device lifts its rules, erases the family and leaves the iCloud share
+- [ ] A device that was off when disconnected loses its access after ten minutes, at the parent's next sync
+- [ ] A child who leaves the share in the iCloud settings keeps the rules until a parent types the PIN, and the parent is warned
+- [ ] On systems before iOS 26 and macOS 26 the invitation link is not single use: check that a stranger with the link still cannot be approved without the PIN
+- [ ] **Erase all family data** removes the zone from iCloud
+
+## iPhone and iPad
+
+- [ ] The Family Controls approval appears and is respected after a restart
+- [ ] The app picker opens for each group, and the choice survives a relaunch
+- [ ] Daily limit, group limit, schedule and pause raise the shield with the KidGuard look, with the app closed and in airplane mode
+- [ ] A bedtime across midnight starts and ends on time
+- [ ] The shield's second button leads to the request
+- [ ] Extra minutes lift the shield and it returns afterwards
+- [ ] The web filter blocks and allows the listed sites
+- [ ] The app use report shows the time per app on the child's device
+- [ ] Deleting KidGuard needs the approval of a parent
+
+## Location
+
+- [ ] The "always" permission is asked for in two steps, after the explanation
+- [ ] Arrival and departure alerts reach the parent with the child's app closed
+- [ ] **Ask for location now** brings a fresh reading
+- [ ] Battery use over a normal day is acceptable
+
+## The child's Mac
+
+- [ ] The account check tells standard and administrator accounts apart
+- [ ] KidGuard starts with the session
+- [ ] The block window covers every screen, full-screen apps and Spaces, and stays above the Dock
+- [ ] Allowed apps can still be opened from the block window
+- [ ] A blocked app closes and the note explains why
+- [ ] Quitting asks for the parent PIN, but logging out and shutting down work
+- [ ] The parent gets "Protection interrupted" when KidGuard stops
+
+## Notifications
+
+- [ ] An SOS arrives as a visible alert with the parent's app closed
+- [ ] Requests, answers and missions arrive on both sides
+- [ ] Turning a topic off silences only that topic
+
+## Accessibility
+
+- [ ] A full pass with VoiceOver on each platform
+- [ ] The largest Dynamic Type sizes
+- [ ] Reduce Motion
