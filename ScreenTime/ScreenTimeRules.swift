@@ -12,6 +12,7 @@ enum ScreenTimeRules {
     static var day: DeviceActivityName { DeviceActivityName("day") }
     private static var pause: DeviceActivityName { DeviceActivityName("pause") }
     private static var grant: DeviceActivityName { DeviceActivityName("grant") }
+    static var block: DeviceActivityName { DeviceActivityName("block") }
 
     struct Counted: Codable, Equatable {
         var day: DayKey
@@ -133,14 +134,15 @@ enum ScreenTimeRules {
         try center.startMonitoring(day, during: DeviceActivitySchedule(
             intervalStart: DateComponents(hour: 0, minute: 0), intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true), events: events)
 
-        // The system follows twenty activities per app: the day, a pause, a grant and up to seventeen schedules.
-        for schedule in input.rules.schedules.filter(\.isEnabled).prefix(17) {
+        // The system follows twenty activities per app: the day, a pause, a grant, a block and up to sixteen schedules.
+        for schedule in input.rules.schedules.filter(\.isEnabled).prefix(16) {
             try? center.startMonitoring(DeviceActivityName("schedule|\(schedule.id)"), during: DeviceActivitySchedule(
                 intervalStart: DateComponents(hour: schedule.start.hour, minute: schedule.start.minute),
                 intervalEnd: DateComponents(hour: schedule.end.hour, minute: schedule.end.minute), repeats: true,
                 warningTime: DateComponents(minute: TimeWarning.scheduleMark)))
         }
         if let until = input.rules.pause?.until { watchEnd(until, as: pause, now: now, center: center) }
+        if let end = input.rules.groups.compactMap({ $0.activeBlock(at: now) }).min() { watchEnd(end, as: block, now: now, center: center) }
         if let end = input.grants.filter({ $0.isRunning(at: now) }).map({ $0.createdAt.addingTimeInterval(Double($0.minutes) * 60) }).min() {
             watchEnd(end, as: grant, now: now, center: center)
         }

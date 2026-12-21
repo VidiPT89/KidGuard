@@ -28,14 +28,20 @@ public enum MissionBoard {
 
 public enum RequestState: Equatable, Sendable {
     case pending, approved(minutes: Int), declined(message: String), expired
+    /// A parent replied to a conversation about a rule.
+    case reviewed(message: String)
 
     /// A request nobody answered stops waiting after half a day.
     public static let lifetime: TimeInterval = 12 * 3600
+    /// A conversation about a rule can wait for the weekend.
+    public static let reviewLifetime: TimeInterval = 7 * 86_400
 
     public static func of(_ request: TimeRequest, answer: Answer?, now: Date) -> RequestState {
+        let isReview = request.asksReview == true
         if let answer {
+            if isReview { return .reviewed(message: answer.message) }
             return answer.approvedMinutes.map { .approved(minutes: $0) } ?? .declined(message: answer.message)
         }
-        return now.timeIntervalSince(request.createdAt) > lifetime ? .expired : .pending
+        return now.timeIntervalSince(request.createdAt) > (isReview ? reviewLifetime : lifetime) ? .expired : .pending
     }
 }

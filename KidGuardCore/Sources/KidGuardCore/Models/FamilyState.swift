@@ -16,8 +16,33 @@ public struct FamilyState: Codable, Hashable, Sendable {
     public private(set) var requests: [String: TimeRequest] = [:]
     public private(set) var readings: [String: Reading] = [:]
     public private(set) var events: [String: Event] = [:]
+    public private(set) var guardians: [String: Guardian] = [:]
+    public private(set) var trusts: [String: FamilyTrust] = [:]
 
     public init() {}
+
+    /// A family saved by an earlier version lacks the newer collections and must still open.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys) throws -> [String: T] { try values.decodeIfPresent([String: T].self, forKey: key) ?? [:] }
+        children = try read(.children)
+        places = try read(.places)
+        missions = try read(.missions)
+        grants = try read(.grants)
+        answers = try read(.answers)
+        locationAsks = try read(.locationAsks)
+        settings = try read(.settings)
+        devices = try read(.devices)
+        appLists = try read(.appLists)
+        usage = try read(.usage)
+        reports = try read(.reports)
+        redemptions = try read(.redemptions)
+        requests = try read(.requests)
+        readings = try read(.readings)
+        events = try read(.events)
+        guardians = try read(.guardians)
+        trusts = try read(.trusts)
+    }
 
     // MARK: Changes
 
@@ -40,6 +65,8 @@ public struct FamilyState: Codable, Hashable, Sendable {
         case .request: merge(record, into: \.requests)
         case .reading: merge(record, into: \.readings)
         case .event: merge(record, into: \.events)
+        case .guardian: merge(record, into: \.guardians)
+        case .trust: merge(record, into: \.trusts)
         }
     }
 
@@ -90,12 +117,21 @@ public struct FamilyState: Codable, Hashable, Sendable {
         return all
     }
 
+    /// Everything only adults may write, except who the adults are.
+    public func rules() throws -> [SyncRecord] {
+        try children.values.map { try SyncRecord($0) } + places.values.map { try SyncRecord($0) } + missions.values.map { try SyncRecord($0) }
+            + grants.values.map { try SyncRecord($0) } + answers.values.map { try SyncRecord($0) }
+            + locationAsks.values.map { try SyncRecord($0) } + settings.values.map { try SyncRecord($0) }
+    }
+
     /// The PIN digest lives in the Keychain, so it is taken out before the state is written to disk and put back after.
     public mutating func setPINDigest(_ pin: PINRecord?) { settings[FamilySettings.sharedID]?.pin = pin }
 
     // MARK: Questions
 
     public var family: FamilySettings { settings[FamilySettings.sharedID] ?? FamilySettings(updatedAt: .distantPast) }
+    public var trustedAdults: [String: String] { trusts[FamilyTrust.sharedID]?.accounts ?? [:] }
+    public var sortedGuardians: [Guardian] { guardians.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) } }
     public var sortedChildren: [ChildProfile] { children.values.sorted { ($0.age, $0.name, $0.id) < ($1.age, $1.name, $1.id) } }
     public var sortedPlaces: [Place] { places.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) } }
 

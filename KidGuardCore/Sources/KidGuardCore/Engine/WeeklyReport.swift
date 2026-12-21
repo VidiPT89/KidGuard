@@ -30,6 +30,7 @@ public struct WeeklyReport: Equatable, Sendable {
     /// Change against the seven days before, or nil when there is nothing to compare with.
     public var trend: Double?
     public var byGroup: [String: Int]
+    public var byDevice: [String: Int]
 
     public init(usage: [Usage], now: Date, calendar: Calendar) {
         let today = calendar.startOfDay(for: now)
@@ -47,5 +48,6 @@ public struct WeeklyReport: Equatable, Sendable {
         byGroup = days.flatMap { perDay[$0.key] ?? [] }.reduce(into: [:]) { sum, item in
             sum.merge(item.byGroup, uniquingKeysWith: +)
         }
+        byDevice = days.flatMap { perDay[$0.key] ?? [] }.reduce(into: [:]) { $0[$1.deviceID, default: 0] += $1.total }
     }
 }

@@ -56,6 +56,10 @@ public final class DemoSyncService: SyncService {
                 reply { [weak self] in
                     guard let self else { return }
                     let date = self.now()
+                    if request.asksReview == true {
+                        self.emit(Answer(requestID: request.id, approvedMinutes: nil, updatedAt: date))
+                        return
+                    }
                     self.emit(Answer(requestID: request.id, approvedMinutes: request.minutes ?? 15, updatedAt: date))
                     self.emit(Grant(childID: request.childID, day: DayKey(date, calendar: self.calendar), minutes: request.minutes ?? 15,
                                     groupID: request.groupID, createdAt: date))

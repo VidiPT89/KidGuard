@@ -70,11 +70,20 @@ public struct AppGroup: Codable, Hashable, Identifiable, Sendable {
     public var policy: GroupPolicy
     /// Bundle identifiers, used on Macs. iPhone and iPad keep their opaque tokens on the device.
     public var macApps: Set<String>
+    /// Blocked for now, whatever the policy says, until this moment. Always allowed groups are left alone.
+    public var blockedUntil: Date?
+    /// When that was decided: extra time given before it no longer opens the group.
+    public var blockedSince: Date?
 
     public init(id: String = UUID().uuidString, name: String, symbol: String, tint: Tint,
-                policy: GroupPolicy = .allowed, macApps: Set<String> = []) {
+                policy: GroupPolicy = .allowed, macApps: Set<String> = [], blockedUntil: Date? = nil, blockedSince: Date? = nil) {
         self.id = id; self.name = name; self.symbol = symbol; self.tint = tint
-        self.policy = policy; self.macApps = macApps
+        self.policy = policy; self.macApps = macApps; self.blockedUntil = blockedUntil; self.blockedSince = blockedSince
+    }
+
+    public func activeBlock(at now: Date) -> Date? {
+        guard policy != .alwaysAllowed, let blockedUntil, now < blockedUntil else { return nil }
+        return blockedUntil
     }
 }
 

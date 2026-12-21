@@ -59,6 +59,9 @@ public struct RuleEngine: Sendable {
         let groups = rules.groups.map { group -> GroupStatus in
             let count = usedByGroup[group.id] ?? 0
             let own = todays.filter { $0.groupID == group.id }
+            if group.activeBlock(at: now) != nil {
+                return GroupStatus(group: group, used: count, remaining: nil, isBlocked: !own.contains { $0.isRunning(at: now) && $0.createdAt >= group.blockedSince ?? .distantPast })
+            }
             switch group.policy {
             case .allowed, .alwaysAllowed:
                 return GroupStatus(group: group, used: count, remaining: nil, isBlocked: false)

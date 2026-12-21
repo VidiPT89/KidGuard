@@ -36,7 +36,7 @@ public enum DemoFamily {
         ("I am almost at the end of the level!", "Estou quase a acabar o nível!"),
         ("Group work for History", "Trabalho de grupo de História"),
         ("Matilde's iPad", "iPad da Matilde"), ("Tomás's iPhone", "iPhone do Tomás"), ("Tomás's MacBook", "MacBook do Tomás"),
-        ("Dinner without screens", "Jantar sem ecrãs")
+        ("Dinner without screens", "Jantar sem ecrãs"), ("Grandma Rosa", "Avó Rosa")
     ]
 
     public static func make(now: Date, calendar: Calendar, language: AppLanguage) -> FamilyState {
@@ -53,7 +53,10 @@ public enum DemoFamily {
         var settings = FamilySettings(pin: PINRecord(secret: pin, rounds: 1_000),
                                       approvedDevices: [matildeTablet, tomasPhone, tomasMac], updatedAt: long)
         settings.retention = .week
+        settings.contacts = [TrustedContact(id: "demo-contact", name: say("Grandma Rosa"), phone: "000 000 000")]
         add(settings)
+        add(Guardian(id: "demo-guardian", name: "Rui", updatedAt: long))
+        add(FamilyTrust(accounts: ["demo-guardian": "demo"], updatedAt: long))
 
         add(ChildProfile(id: matilde, name: "Matilde", age: 9, style: .child, tint: .amber, rules: RuleSet(
             dailyLimits: week,
@@ -186,6 +189,9 @@ public enum DemoFamily {
                 for index in item.rules.groups.indices { item.rules.groups[index].name = say(item.rules.groups[index].name) }
                 for index in item.rules.schedules.indices { item.rules.schedules[index].name = say(item.rules.schedules[index].name) }
             }
+        }
+        for settings in state.settings.values {
+            change(settings) { item in item.contacts = item.contacts?.map { TrustedContact(id: $0.id, name: say($0.name), phone: $0.phone) } }
         }
         for place in state.places.values { change(place) { $0.name = say($0.name) } }
         for mission in state.missions.values { change(mission) { $0.title = say($0.title) } }

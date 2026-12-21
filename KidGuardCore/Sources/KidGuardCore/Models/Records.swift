@@ -5,13 +5,15 @@ public enum Role: String, Codable, Sendable { case parent, child }
 /// Everything the family shares is one of these. Each kind has a single side that writes it,
 /// so the two sides never edit the same record.
 public enum RecordKind: String, Codable, CaseIterable, Sendable {
-    case child, place, mission, grant, answer, locationAsk, familySettings
+    case child, place, mission, grant, answer, locationAsk, familySettings, trust
     case device, appList, usage, missionReport, redemption, request, reading, event
+    /// An adult asking to join. Anyone invited may write one; it means nothing until the owner trusts it.
+    case guardian
 
     public var owner: Role {
         switch self {
-        case .child, .place, .mission, .grant, .answer, .locationAsk, .familySettings: .parent
-        case .device, .appList, .usage, .missionReport, .redemption, .request, .reading, .event: .child
+        case .child, .place, .mission, .grant, .answer, .locationAsk, .familySettings, .trust: .parent
+        case .device, .appList, .usage, .missionReport, .redemption, .request, .reading, .event, .guardian: .child
         }
     }
 }
@@ -145,6 +147,41 @@ public enum Retention: String, Codable, CaseIterable, Sendable {
     public var days: Int { switch self { case .month: 30; case .week: 7; case .none: 0 } }
 }
 
+public struct TrustedContact: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var phone: String
+
+    public init(id: String = UUID().uuidString, name: String, phone: String) { self.id = id; self.name = name; self.phone = phone }
+
+    /// Only what a phone can dial, or nil when it is not a number.
+    public var dialled: String? {
+        let digits = phone.filter { $0.isASCII && $0.isNumber }
+        guard (3...15).contains(digits.count) else { return nil }
+        return (phone.trimmingCharacters(in: .whitespaces).hasPrefix("+") ? "+" : "") + digits
+    }
+}
+
+/// Another adult who looks after the children with their own iCloud account.
+public struct Guardian: Syncable {
+    public static let kind = RecordKind.guardian
+    public var id: String
+    public var name: String
+    public var updatedAt: Date
+    public init(id: String, name: String, updatedAt: Date) { self.id = id; self.name = name; self.updatedAt = updatedAt }
+}
+
+/// Which accounts may write rules besides the owner's. Only the owner's own copy of this counts.
+public struct FamilyTrust: Syncable {
+    public static let kind = RecordKind.trust
+    public static let sharedID = "trust"
+    public var id = Self.sharedID
+    /// iCloud account by guardian.
+    public var accounts: [String: String]
+    public var updatedAt: Date
+    public init(accounts: [String: String] = [:], updatedAt: Date) { self.accounts = accounts; self.updatedAt = updatedAt }
+}
+
 public struct FamilySettings: Syncable {
     public static let kind = RecordKind.familySettings
     public static let sharedID = "family"
@@ -157,6 +194,8 @@ public struct FamilySettings: Syncable {
     public var approvedDevices: Set<String>
     /// Digest of the pairing code currently on the parent's screen.
     public var pairingCode: PINRecord?
+    /// People the child can call for help.
+    public var contacts: [TrustedContact]?
     public var updatedAt: Date
 
     public init(pin: PINRecord? = nil, retention: Retention = .week, approvedDevices: Set<String> = [], updatedAt: Date) {
@@ -261,12 +300,14 @@ public struct TimeRequest: Syncable {
     public var groupID: String?
     /// How much the child would like, when they said.
     public var minutes: Int?
+    /// True when the child wants to talk about a rule instead of asking for time.
+    public var asksReview: Bool?
     public var reason: String
     public var createdAt: Date
     public var updatedAt: Date
 
-    public init(id: String = UUID().uuidString, childID: String, groupID: String? = nil, minutes: Int? = nil, reason: String = "", createdAt: Date) {
-        self.id = id; self.childID = childID; self.groupID = groupID; self.minutes = minutes; self.reason = reason
+    public init(id: String = UUID().uuidString, childID: String, groupID: String? = nil, minutes: Int? = nil, asksReview: Bool? = nil, reason: String = "", createdAt: Date) {
+        self.id = id; self.childID = childID; self.groupID = groupID; self.minutes = minutes; self.asksReview = asksReview; self.reason = reason
         self.createdAt = createdAt; self.updatedAt = createdAt
     }
 }
