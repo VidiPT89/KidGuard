@@ -23,16 +23,20 @@
 - ✅ Fair warnings: the child is told 15, 5 and 1 minute before the day's time ends, and 5 minutes before a group's limit or a schedule
 - ✅ Honest changes: the parent sees when a new rule is still waiting for the child's device to confirm it
 - ✅ App groups with a name, an icon and a colour, each one allowed, limited or blocked, plus apps that are always allowed
+- ✅ Block for now: close a group for an hour, for the rest of the day or until a time you choose, and it opens again by itself
 - ✅ Web filter on iPhone and iPad: limit adult content and keep your own lists of blocked and allowed sites
 - ✅ A family map with every child, the accuracy and the time of the reading, and a button to ask for a fresh location
 - ✅ Places such as Home and School with an adjustable radius, and alerts when a child arrives or leaves
 - ✅ The day's route as a timeline, kept for 30 days, 7 days or not at all
 - ✅ Missions: tasks set by the parent that pay extra minutes once approved
 - ✅ Requests: the child says how much time and for what, and can cancel; the parent answers in one tap
-- ✅ Check-in and a press-and-hold SOS that sends the location with a priority alert
+- ✅ Talk about a rule: the child says in their own words what is not working, and the parent replies
+- ✅ Check-in and a press-and-hold SOS that sends the location with a priority alert, next to trusted contacts the child can call
+- ✅ Another parent, with their own iCloud account, can join the family once its creator confirms them
 - ✅ A block screen in the app's own colours that says why and offers to ask for more time
 - ✅ A child's MacBook is covered too: time per app group, limits, schedules and blocked apps, with a warning to the parent if protection stops
-- ✅ Activity timeline and a weekly report with the trend against the week before and the day summed up in a sentence
+- ✅ Activity timeline and a weekly report with the trend against the week before and the day summed up in a sentence, with time by group and by device
+- ✅ Rules in a file: keep a copy or use them for another child, with no names, places or use inside
 - ✅ The child's day as a strip, with what is on now and what comes next
 - ✅ Help and the state of this device's permissions in Settings
 - ✅ Nothing hidden: the child always sees what is shared, and the app never reads messages, records calls, captures the screen or listens to the microphone
@@ -84,9 +88,11 @@ Set your own team in `DEVELOPMENT_TEAM` in `project.yml` (then `xcodegen generat
 
 On first launch, choose **I'm a parent** or **This is my child's device**, or look around in **Demo mode** first. As a parent, add a child and show the pairing code; on the child's device, scan it, approve the screen time permission and choose which apps belong to each group. From then on **Home** shows a card per child, **Screen Time** sets limits and schedules, **Apps** decides how each group is treated, **Map** shows where everyone is and manages places, **Missions** hands out tasks that pay minutes, and **Requests** collects what the children ask for.
 
-In child mode, **Home** shows the time left today, what comes next and the day's missions. **Ask for more time** sends a request, **Check-in** tells the parents you arrived, and holding **SOS** for two seconds sends your location with an alert. **What my parents see** lists exactly what is shared.
+In child mode, **Home** shows the time left today, what comes next and the day's missions. **Ask for more time** sends a request, **Check-in** tells the parents you arrived, and holding **SOS** for two seconds sends your location with an alert. **Talk about a rule** tells the parents that a rule is getting in the way. **What my parents see** lists exactly what is shared.
 
 Some limits are worth knowing. On iPhone and iPad the apps of each group are chosen on the child's device, and usage per app is shown there; the parent sees the total and the time per group. Changes made by the parent reach the child's device when the system delivers them, usually within moments but not always at once, so every screen shows when it was last updated. On a Mac, protection is only solid when the child uses a standard macOS account, not an administrator one; the setup guide checks this. On a Mac, KidGuard has no web filter and is meant to be distributed outside the Mac App Store, because a sandboxed app cannot close other apps.
+
+Another parent chooses **Join as another parent** on their own device and scans the code from **Settings > Other parents**. They can change rules and see what you see. Only the person who created the family can invite or remove adults, connect new devices and erase everything. Their SOS alerts arrive through background sync, so they can be late if KidGuard was force-closed.
 
 Recent iOS versions can also give parents the real names of the apps in use, but only with an additional Apple entitlement and, for the public, only in some regions. KidGuard does not use it, so app names stay on the child's device.
 
@@ -106,19 +112,17 @@ Run the core checks:
 ./scripts/test.sh
 ```
 
-The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, and that every user-facing string exists in both languages.
+The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, who may write rules, temporary blocks, rules files, and that every user-facing string exists in both languages.
 
 Run the UI tests:
 
 ```bash
-xcodebuild test -project KidGuard.xcodeproj -scheme KidGuard \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+./scripts/ui-tests.sh KidGuard 'platform=iOS Simulator,name=iPhone 17 Pro'
 
-xcodebuild test -project KidGuard.xcodeproj -scheme KidGuardMac \
-  -destination 'platform=macOS'
+./scripts/ui-tests.sh KidGuardMac 'platform=macOS'
 ```
 
-The UI tests start the app with `-uiTesting`, and `-demo` for the sample family, which uses a clean, separate store in English and skips the opening presentation.
+They also run the system's accessibility audit on every main screen: touch areas and traits on iPhone and iPad, and descriptions everywhere. The UI tests start the app with `-uiTesting`, and `-demo` for the sample family, which uses a clean, separate store in English and skips the opening presentation.
 
 Build the apps:
 

@@ -72,3 +72,22 @@ You need a paid Apple Developer team, a parent device, a child's iPhone or iPad 
 - [ ] After a rule changes, the parent sees "Waiting for the device to confirm" and it goes away once the child's device applies it
 - [ ] With school holidays on, school and study do not block and bedtime still does
 - [ ] Turning location off on the child's device shows on the parent's map
+
+## Another parent
+
+You need a third Apple Account, not used by any child's device.
+
+- [ ] The other parent joins with the code, and sees nothing to manage until the family's creator confirms them with the PIN
+- [ ] A rule changed by the other parent reaches the child's device
+- [ ] A child's iCloud account cannot be confirmed as a parent
+- [ ] After being removed, the other parent's device forgets the family and later changes of theirs do not count
+- [ ] A child's device connected after that removal still gets every rule
+- [ ] An SOS and a request reach the other parent with KidGuard in the background
+
+## Blocks, contacts and files
+
+- [ ] On iPhone and iPad, a group blocked for an hour closes, and opens again on time with KidGuard closed
+- [ ] The same on a child's Mac
+- [ ] Extra time approved for a blocked group opens it
+- [ ] Calling a trusted contact works from an iPhone, and through FaceTime from an iPad or a Mac
+- [ ] A rules file saved on one device opens on another
