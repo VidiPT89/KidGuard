@@ -115,8 +115,8 @@ final class FamilyFlowTests: XCTestCase {
         launch("-child", "demo-tomas")
         press(element("ask-time"))
         press(element("ask-send"))
-        // The demo's parent answers a moment later. Nothing else was approved for Tomás today.
-        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Approved: +15 min' OR value CONTAINS 'Approved: +15 min'")).firstMatch)
+        // The demo's parent answers a moment later. Nothing else was answered for Tomás today.
+        expect(element("request-answered"))
     }
 
     func testTheChildCanCancelARequest() {

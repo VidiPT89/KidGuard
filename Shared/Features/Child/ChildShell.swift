@@ -163,6 +163,7 @@ struct ChildShell: View {
                     HStack {
                         HStack { Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(color); Spacer(); Text(Format.time(request.createdAt)).font(.footnote).foregroundStyle(Theme.secondary) }
                             .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier(model.state(of: request) == .pending ? "request-pending" : "request-answered")
                         if model.state(of: request) == .pending {
                             Button(t("common.cancel")) { withAnimation(Theme.Motion.smooth) { model.cancel(request) } }
                                 .buttonStyle(SoftButton()).accessibilityLabel(t("child.request.cancel")).accessibilityIdentifier("cancel-request")
