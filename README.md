@@ -122,7 +122,7 @@ Run the UI tests:
 ./scripts/ui-tests.sh KidGuardMac 'platform=macOS'
 ```
 
-They also run the system's accessibility audit on every main screen: touch areas and traits on iPhone and iPad, and descriptions everywhere. The UI tests start the app with `-uiTesting`, and `-demo` for the sample family, which uses a clean, separate store in English and skips the opening presentation.
+They also run the system's accessibility audit on every main screen: touch areas, traits and descriptions on iPhone and iPad, and named controls on the Mac. The UI tests start the app with `-uiTesting`, and `-demo` for the sample family, which uses a clean, separate store in English and skips the opening presentation.
 
 Build the apps:
 

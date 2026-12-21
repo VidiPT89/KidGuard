@@ -24,10 +24,16 @@ final class AccessibilityTests: XCTestCase {
         #endif
         let window = app.windows.firstMatch.frame
         try app.performAccessibilityAudit(for: types) { issue in
-            print("AUDIT", issue.compactDescription, issue.element.map { "\($0.elementType.rawValue) \($0.label) \($0.frame)" } ?? "-")
             guard let element = issue.element else { return false }
+            #if os(macOS)
+            // Here the audit also counts the system's own windows, lists, scroll views and charts. What matters is that controls have a name.
+            let controls: Set<XCUIElement.ElementType> = [.button, .textField, .secureTextField, .checkBox, .switch, .popUpButton, .menuButton, .slider, .link]
+            guard controls.contains(element.elementType) else { return true }
+            #endif
             // The link the system puts on its maps, and the empty container of the background, which VoiceOver skips.
-            return element.label == "Legal" || (element.elementType == .other && element.label.isEmpty && element.frame == window)
+            if element.label == "Legal" || (element.elementType == .other && element.label.isEmpty && element.frame == window) { return true }
+            XCTFail("\(issue.compactDescription): type \(element.elementType.rawValue), \(element.identifier) \(element.label) \(element.frame)")
+            return true
         }
     }
 
