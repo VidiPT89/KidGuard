@@ -1,0 +1,74 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard uses the camera to scan the pairing code on the parent's screen."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard usa a câmara para ler o código de emparelhamento no ecrã dos pais."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard uses Face ID as a quick alternative to the parent PIN."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard usa o Face ID como alternativa rápida ao PIN parental."
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard shares this device's location with the parents of the family, also when the app is closed, so they know you arrived safely."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard shares this device's location with the parents of the family."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
