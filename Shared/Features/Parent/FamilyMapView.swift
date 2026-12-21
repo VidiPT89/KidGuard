@@ -92,7 +92,7 @@ struct FamilyMapView: View {
                 Label(t("map.old"), systemImage: "clock.arrow.circlepath").font(.subheadline).foregroundStyle(Theme.secondary)
             }
             Button { model.askLocation(of: child.id) } label: {
-                HStack {
+                Row {
                     if isLocating { ProgressView().controlSize(.small) } else { Image(systemName: "location.magnifyingglass") }
                     Text(isLocating ? t("map.asking") : t("map.ask"))
                 }
@@ -110,7 +110,7 @@ struct FamilyMapView: View {
                 SectionTitle(t("map.today")).padding(.bottom, Theme.Space.m)
                 ForEach(Array(visits.enumerated().reversed()), id: \.element.id) { index, visit in
                     let place = visit.placeID.flatMap { model.family.places[$0] }
-                    HStack(alignment: .top, spacing: Theme.Space.m) {
+                    Row(alignment: .top, spacing: Theme.Space.m) {
                         VStack(spacing: 0) {
                             SymbolTile(symbol: place?.symbol ?? "figure.walk", color: place?.tint.color ?? Theme.secondary, size: 34)
                             if index > 0 { Capsule().fill(Theme.text.opacity(0.12)).frame(width: 3).frame(minHeight: 18) }
@@ -131,7 +131,7 @@ struct FamilyMapView: View {
 
     private var places: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack {
+            Row {
                 SectionTitle(t("map.places"))
                 Spacer()
                 Button {
@@ -144,7 +144,7 @@ struct FamilyMapView: View {
             if model.family.places.isEmpty { Text(t("map.places.empty")).font(.subheadline).foregroundStyle(Theme.secondary) }
             ForEach(model.family.sortedPlaces) { place in
                 Button { editing = place } label: {
-                    HStack(spacing: Theme.Space.m) {
+                    Row(spacing: Theme.Space.m) {
                         SymbolTile(symbol: place.symbol, color: place.tint.color)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(place.name).font(.subheadline.weight(.semibold))

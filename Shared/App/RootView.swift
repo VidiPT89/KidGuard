@@ -108,16 +108,18 @@ struct DemoBanner: View {
                     Button(t("demo.leave")) { model.leaveDemo() }
                 } label: {
                     Label(t("demo.view", current?.name ?? t("demo.parents")), systemImage: "person.2.fill").font(.footnote.weight(.semibold)).lineLimit(1)
+                        .frame(minHeight: Theme.minimumTarget).contentShape(Rectangle())
                 }
                 #if os(macOS)
                 .menuStyle(.borderlessButton)
                 .fixedSize()
                 #endif
-                .frame(minHeight: Theme.minimumTarget)
                 .accessibilityIdentifier("demo-menu")
             }
         }
         .padding(.horizontal, Theme.Space.l)
+        // A bar like the system's own: it stops growing before it takes the screen.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .foregroundStyle(Theme.onFill)
         .tint(Theme.onFill)
         .background(Theme.brandFill.ignoresSafeArea(edges: .top))
@@ -154,13 +156,14 @@ struct CelebrationView: View {
         }
     }
 
-    private func isSad(_ value: AppModel.Celebration) -> Bool { if case .declined = value { true } else { false } }
+    private func isSad(_ value: AppModel.Celebration) -> Bool { switch value { case .declined, .reviewed: true; default: false } }
 
     private func title(_ value: AppModel.Celebration) -> String {
         switch value {
         case .missionApproved: t("celebrate.mission")
         case .timeGranted(let minutes): t("celebrate.time", minutes)
         case .declined: t("celebrate.declined")
+        case .reviewed: t("review.replied")
         }
     }
 
@@ -169,6 +172,7 @@ struct CelebrationView: View {
         case .missionApproved(let name, let minutes): t("celebrate.mission.text", name, minutes)
         case .timeGranted: t("celebrate.time.text")
         case .declined(let message): message.isEmpty ? t("celebrate.declined.text") : message
+        case .reviewed(let message): message.isEmpty ? t("review.replied.text") : message
         }
     }
 }

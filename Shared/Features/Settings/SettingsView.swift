@@ -12,7 +12,7 @@ struct SettingsView: View {
 
     /// Actions that need the parent PIN first.
     private enum Protected: Identifiable, Equatable {
-        case changePIN, eraseHistory, unpair(Device), removeChild(ChildProfile), leaveFamily, eraseFamily, demo, chooseApps, permissions
+        case changePIN, eraseHistory, unpair(Device), removeChild(ChildProfile), removeGuardian(Guardian), leaveFamily, eraseFamily, demo, chooseApps, permissions
         var id: String { "\(self)" }
         var needsConfirmation: Bool {
             switch self { case .changePIN, .demo, .chooseApps, .permissions: false; default: true }
@@ -59,7 +59,13 @@ struct SettingsView: View {
                 }
                 HistorySection { ask(.eraseHistory) }
                 FamilySection(remove: { ask(.removeChild($0)) }, unpair: { ask(.unpair($0)) })
-                if !model.isDemo { Section { Button(t("settings.eraseFamily"), role: .destructive) { ask(.eraseFamily) } } footer: { Text(t("settings.eraseFamily.help")) } }
+                GuardianSection { ask(.removeGuardian($0)) }
+                ContactSection()
+                if model.isGuest {
+                    Section { Button(t("settings.leaveGuest"), role: .destructive) { ask(.leaveFamily) } } footer: { Text(t("settings.leaveGuest.help")) }
+                } else if !model.isDemo {
+                    Section { Button(t("settings.eraseFamily"), role: .destructive) { ask(.eraseFamily) } } footer: { Text(t("settings.eraseFamily.help")) }
+                }
             } else if !model.isDemo {
                 Section {
                     #if os(iOS)
@@ -118,7 +124,8 @@ struct SettingsView: View {
         case .eraseHistory: t("settings.eraseHistory.ask")
         case .unpair(let device): t("settings.unpair.ask", device.name)
         case .removeChild(let child): t("settings.removeChild.ask", child.name)
-        case .leaveFamily: t("settings.leave.ask")
+        case .removeGuardian(let guardian): t("guardian.remove.ask", guardian.name)
+        case .leaveFamily: t(isParent ? "settings.leaveGuest.ask" : "settings.leave.ask")
         case .eraseFamily: t("settings.eraseFamily.ask")
         default: ""
         }
@@ -136,6 +143,7 @@ struct SettingsView: View {
         case .eraseHistory: model.eraseLocationHistory()
         case .unpair(let device): model.unpair(device)
         case .removeChild(let child): model.removeChild(child)
+        case .removeGuardian(let guardian): model.remove(guardian)
         case .demo: model.enterDemo()
         case .chooseApps: choosesApps = true
         case .permissions: attempt { try await model.enforcer.authorize() }
@@ -187,6 +195,61 @@ private struct FamilySection: View {
                 }
             }
         }
+    }
+}
+
+/// The other adults of the family. Only whoever created it can invite or remove them.
+private struct GuardianSection: View {
+    let remove: (Guardian) -> Void
+    @Environment(AppModel.self) private var model
+    @State private var isInviting = false
+
+    var body: some View {
+        let adults = model.family.sortedGuardians.filter { model.family.trustedAdults[$0.id] != nil }
+        Section {
+            ForEach(adults) { adult in
+                LabeledContent {
+                    if !model.isGuest { Button(t("settings.removeChild"), role: .destructive) { remove(adult) }.accessibilityLabel(t("settings.removeNamed", adult.name)) }
+                } label: { Label(adult.name, systemImage: "person.fill") }
+            }
+            if !model.isGuest {
+                // On the section itself the sheet would belong to every row and never open.
+                Button(t("guardian.invite")) { isInviting = true }.accessibilityIdentifier("invite-guardian")
+                    .sheet(isPresented: $isInviting) { PairingView(child: nil) }
+            }
+        } header: { Text(t("guardian.title")) } footer: { Text(t(model.isGuest ? "guardian.guest.help" : "guardian.help")) }
+    }
+}
+
+private struct ContactSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+    @State private var phone = ""
+
+    var body: some View {
+        let contact = TrustedContact(name: name.trimmingCharacters(in: .whitespacesAndNewlines), phone: phone.trimmingCharacters(in: .whitespacesAndNewlines))
+        Section {
+            ForEach(model.family.family.contacts ?? []) { item in
+                LabeledContent {
+                    Button(t("settings.removeChild"), role: .destructive) { model.updateFamily { $0.contacts?.removeAll { $0.id == item.id } } }
+                        .accessibilityLabel(t("settings.removeNamed", item.name))
+                } label: {
+                    Text(item.name)
+                    Text(verbatim: item.phone)
+                }
+            }
+            TextField(t("contacts.name"), text: $name).accessibilityIdentifier("contact-name")
+            TextField(t("contacts.phone"), text: $phone).accessibilityIdentifier("contact-phone")
+                #if os(iOS)
+                .keyboardType(.phonePad)
+                #endif
+            Button(t("contacts.add")) {
+                model.updateFamily { $0.contacts = ($0.contacts ?? []) + [contact] }
+                (name, phone) = ("", "")
+            }
+            .disabled(contact.name.isEmpty || contact.dialled == nil)
+            .accessibilityIdentifier("contact-add")
+        } header: { Text(t("contacts.title")) } footer: { Text(t("contacts.help")) }
     }
 }
 

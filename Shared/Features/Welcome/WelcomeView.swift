@@ -25,6 +25,11 @@ struct WelcomeView: View {
                         if opensSetup { model.startJoining() } else { needsSignedBuild = true }
                     }
                 }
+                Button { if opensSetup { model.startJoining(asGuardian: true) } else { needsSignedBuild = true } } label: {
+                    Label(t("welcome.guardian"), systemImage: "person.badge.plus")
+                }
+                .buttonStyle(SoftButton(color: Theme.trust))
+                .accessibilityIdentifier("role-guardian")
                 Button { withAnimation(Theme.Motion.smooth) { model.enterDemo() } } label: {
                     Label(t("welcome.demo"), systemImage: "sparkles")
                 }
@@ -47,7 +52,7 @@ struct WelcomeView: View {
 
     private func choice(_ title: String, _ text: String, _ symbol: String, _ color: Color, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: Theme.Space.l) {
+            Row(spacing: Theme.Space.l) {
                 SymbolTile(symbol: symbol, color: color, size: 56)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(t(title)).font(.display(.headline))

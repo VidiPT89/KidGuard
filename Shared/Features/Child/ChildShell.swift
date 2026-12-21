@@ -5,7 +5,7 @@ struct ChildShell: View {
     @Environment(AppModel.self) private var model
     @State private var sheet: Sheet?
 
-    enum Sheet: String, Identifiable { case ask, sharing, settings, apps, preview; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case ask, review, sharing, settings, apps, preview; var id: String { rawValue } }
 
     var body: some View {
         if let child = model.currentChild {
@@ -22,6 +22,7 @@ struct ChildShell: View {
             .sheet(item: $sheet) { item in
                 switch item {
                 case .ask: AskView(child: child)
+                case .review: ReviewView()
                 case .sharing: SharingView()
                 case .settings: NavigationStack { SettingsView().navigationTitle(t("nav.settings")).inlineTitle().closeButton() }.sheetFrame(width: 560, height: 640)
                 case .apps:
@@ -58,7 +59,7 @@ struct ChildShell: View {
         let look = StatusLook(status)
         let isTeen = child.style == .teen
         return VStack(spacing: Theme.Space.m) {
-            HStack(spacing: Theme.Space.s) {
+            Row(spacing: Theme.Space.s) {
                 LandingShield(width: 26)
                 Text(t(isTeen ? "child.hello.teen" : "child.hello", child.name)).font(.display(.title2, isTeen ? .bold : .heavy))
                 Spacer(minLength: 0)
@@ -72,6 +73,7 @@ struct ChildShell: View {
                     if !status.isBlocked, status.remaining != nil { Text(t("time.leftToday")).font(.subheadline).foregroundStyle(Theme.secondary) }
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: 270, maxHeight: 270)
             .aspectRatio(1, contentMode: .fit)
             .accessibilityElement(children: .combine)
@@ -103,11 +105,42 @@ struct ChildShell: View {
     private var actions: some View {
         VStack(spacing: Theme.Space.m) {
             Button { sheet = .ask } label: { Label(t("ask.title"), systemImage: "hourglass.badge.plus") }.buttonStyle(PrimaryButton()).accessibilityIdentifier("ask-time")
-            HStack(alignment: .top, spacing: Theme.Space.m) {
+            Row(alignment: .top, spacing: Theme.Space.m) {
                 CheckInButton()
                 SOSButton()
             }
             Text(t("sos.notice")).font(.footnote).foregroundStyle(Theme.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            contacts
+        }
+    }
+
+    /// Someone to call when the parents do not answer.
+    @ViewBuilder private var contacts: some View {
+        let contacts = (model.family.family.contacts ?? []).filter { $0.dialled != nil }
+        if !contacts.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                SectionTitle(t("contacts.child"))
+                ForEach(contacts) { contact in
+                    if let url = contact.dialled.flatMap({ URL(string: "tel:\($0)") }) {
+                        Link(destination: url) {
+                            Row(spacing: Theme.Space.m) {
+                                SymbolTile(symbol: "phone.fill", color: Theme.good)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(contact.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                                    Text(verbatim: contact.phone).font(.footnote).foregroundStyle(Theme.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .frame(minHeight: Theme.minimumTarget)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(t("contacts.call", contact.name))
+                        .accessibilityIdentifier("call-\(contact.id)")
+                    }
+                }
+            }
+            .card()
         }
     }
 
@@ -117,7 +150,7 @@ struct ChildShell: View {
         let missions = model.family.missions(of: child.id).filter { model.family.state(of: $0) != .approved }
         let balance = model.family.balance(of: child.id)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack {
+            Row {
                 SectionTitle(t("nav.missions"))
                 Spacer()
                 Badge(text: t("mission.balance", balance), symbol: "star.circle.fill", color: Tint.amber.color).contentTransition(.numericText())
@@ -130,7 +163,7 @@ struct ChildShell: View {
             }
             ForEach(missions) { mission in
                 let state = model.family.state(of: mission)
-                HStack(spacing: Theme.Space.m) {
+                Row(spacing: Theme.Space.m) {
                     SymbolTile(symbol: mission.symbol, color: Theme.brand)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(mission.title).font(.subheadline.weight(.semibold))
@@ -158,10 +191,11 @@ struct ChildShell: View {
                     case .pending: (t("child.request.pending"), "clock", Theme.trust)
                     case .approved(let minutes): (t("request.approved", minutes), "checkmark.circle.fill", Theme.good)
                     case .declined(let message): (message.isEmpty ? t("child.request.declined") : message, "xmark.circle.fill", Theme.danger)
+                    case .reviewed(let message): (message.isEmpty ? t("review.replied") : message, "text.bubble.fill", Theme.good)
                     case .expired: (t("request.expired"), "clock.badge.xmark", Theme.secondary)
                     }
-                    HStack {
-                        HStack { Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(color); Spacer(); Text(Format.time(request.createdAt)).font(.footnote).foregroundStyle(Theme.secondary) }
+                    Row {
+                        Row { Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(color); Spacer(); Text(Format.time(request.createdAt)).font(.footnote).foregroundStyle(Theme.secondary) }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier(model.state(of: request) == .pending ? "request-pending" : "request-answered")
                         if model.state(of: request) == .pending {
@@ -187,6 +221,7 @@ struct ChildShell: View {
 
     private var more: some View {
         VStack(spacing: Theme.Space.s) {
+            row(t("review.title"), "text.bubble.fill", id: "ask-review") { sheet = .review }
             row(t("sharing.title"), "eye.fill", id: "what-is-shared") { sheet = .sharing }
             #if os(iOS)
             if !model.isDemo { row(t("child.use"), "chart.bar.fill", id: "app-use") { sheet = .apps } }
@@ -198,7 +233,7 @@ struct ChildShell: View {
 
     private func row(_ title: String, _ symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 SymbolTile(symbol: symbol, color: Theme.trust)
                 Text(title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -373,6 +408,36 @@ struct AskView: View {
     }
 }
 
+/// For the child to say that a rule is not working, in their own words.
+struct ReviewView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason = ""
+
+    var body: some View {
+        let text = String(reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
+        NavigationStack {
+            Screen(width: 460) {
+                VStack(spacing: Theme.Space.l) {
+                    Text(t("review.text")).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
+                    TextField(t("review.placeholder"), text: $reason, axis: .vertical)
+                        .lineLimit(3...6).textFieldStyle(.plain).padding(Theme.Space.m)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.text.opacity(0.15)))
+                        .accessibilityIdentifier("review-text")
+                    Button(t("ask.send")) { model.requestReview(text); dismiss() }
+                        .buttonStyle(PrimaryButton()).disabled(text.isEmpty).accessibilityIdentifier("review-send")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle(t("review.title"))
+            .inlineTitle()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("common.cancel")) { dismiss() } } }
+        }
+        .sheetFrame(width: 460, height: 420)
+    }
+}
+
 /// Always within reach of the child: exactly what the parents can see, in plain words.
 struct SharingView: View {
     @Environment(AppModel.self) private var model
@@ -381,7 +446,7 @@ struct SharingView: View {
         let last = model.session.childID.flatMap { model.lastReading(of: $0) }
         NavigationStack {
             Screen(width: 560) {
-                HStack(spacing: Theme.Space.m) {
+                Row(spacing: Theme.Space.m) {
                     Mascot(mood: .happy).frame(width: 90, height: 90)
                     Text(t("sharing.intro")).font(.callout)
                 }
@@ -400,6 +465,7 @@ struct SharingView: View {
                     }
                 }
                 .card()
+                if !adults.isEmpty { Label(t("sharing.adults", adults), systemImage: "person.2.fill").font(.footnote).foregroundStyle(Theme.secondary) }
                 Text(retention).font(.footnote).foregroundStyle(Theme.secondary)
             }
             .navigationTitle(t("sharing.title"))
@@ -407,6 +473,10 @@ struct SharingView: View {
             .closeButton()
         }
         .sheetFrame(width: 540, height: 640)
+    }
+
+    private var adults: String {
+        model.family.sortedGuardians.filter { model.family.trustedAdults[$0.id] != nil }.map(\.name).formatted(.list(type: .and).locale(Format.locale))
     }
 
     private var retention: String {
@@ -418,7 +488,7 @@ struct SharingView: View {
     }
 
     private func item(_ symbol: String, _ title: String, _ text: String, _ color: Color) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
+        Row(alignment: .top, spacing: Theme.Space.m) {
             SymbolTile(symbol: symbol, color: color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(t(title)).font(.subheadline.weight(.semibold))

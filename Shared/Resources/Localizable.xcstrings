@@ -766,6 +766,108 @@
         }
       }
     },
+    "block.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block for now"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear por agora"
+          }
+        }
+      }
+    },
+    "block.now.hour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %d hour"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante %d hora"
+          }
+        }
+      }
+    },
+    "block.now.hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %d hours"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante %d horas"
+          }
+        }
+      }
+    },
+    "block.now.lift": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unblock"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear"
+          }
+        }
+      }
+    },
+    "block.now.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the rest of the day"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante o resto do dia"
+          }
+        }
+      }
+    },
+    "block.now.until": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked until"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado até"
+          }
+        }
+      }
+    },
     "block.paused": {
       "extractionState": "manual",
       "localizations": {
@@ -2007,6 +2109,125 @@
         }
       }
     },
+    "contacts.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add contact"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar contacto"
+          }
+        }
+      }
+    },
+    "contacts.call": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligar a %@"
+          }
+        }
+      }
+    },
+    "contacts.child": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I need help"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preciso de ajuda"
+          }
+        }
+      }
+    },
+    "contacts.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The child sees these people next to SOS and can call them. Ask them first."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A criança vê estas pessoas junto ao SOS e pode ligar-lhes. Convém avisá-las antes."
+          }
+        }
+      }
+    },
+    "contacts.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome"
+          }
+        }
+      }
+    },
+    "contacts.phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone number"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Número de telefone"
+          }
+        }
+      }
+    },
+    "contacts.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trusted contacts"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contactos de confiança"
+          }
+        }
+      }
+    },
     "date.today": {
       "extractionState": "manual",
       "localizations": {
@@ -2653,6 +2874,176 @@
         }
       }
     },
+    "guardian.confirm.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm only if you invited this person. They will be able to change rules and see everything you see."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirma só se convidaste esta pessoa. Vai poder alterar regras e ver tudo o que tu vês."
+          }
+        }
+      }
+    },
+    "guardian.confirm.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wants to join as a parent"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quer juntar-se como encarregado"
+          }
+        }
+      }
+    },
+    "guardian.guest.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You joined this family. Only the person who created it can invite or remove adults and connect devices. Keep KidGuard open in the background: if you force it to close, SOS alerts can be late."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juntaste-te a esta família. Só quem a criou pode convidar ou remover adultos e ligar dispositivos. Deixa a KidGuard aberta em segundo plano: se a fechares à força, os alertas de SOS podem atrasar-se."
+          }
+        }
+      }
+    },
+    "guardian.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another adult with their own iCloud account can manage the family with you, with the same PIN."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro adulto, com a sua própria conta iCloud, pode gerir a família contigo, com o mesmo PIN."
+          }
+        }
+      }
+    },
+    "guardian.invite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite another parent"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convidar outro encarregado"
+          }
+        }
+      }
+    },
+    "guardian.invite.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On their device, choose Join as another parent and scan this code."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dispositivo dessa pessoa, escolhe Juntar-me como encarregado e lê este código."
+          }
+        }
+      }
+    },
+    "guardian.refused.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A child's device uses the same iCloud account, or iCloud has not confirmed the account yet. Refresh and try again."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O dispositivo de uma criança usa a mesma conta iCloud, ou o iCloud ainda não confirmou a conta. Atualiza e tenta de novo."
+          }
+        }
+      }
+    },
+    "guardian.refused.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This person cannot be confirmed"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível confirmar esta pessoa"
+          }
+        }
+      }
+    },
+    "guardian.remove.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ from the family?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover %@ da família?"
+          }
+        }
+      }
+    },
+    "guardian.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other parents"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outros encarregados"
+          }
+        }
+      }
+    },
     "help.blocked": {
       "extractionState": "manual",
       "localizations": {
@@ -3197,6 +3588,23 @@
         }
       }
     },
+    "join.guardian.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the device of whoever created the family, open Settings, Other parents, and scan the code."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dispositivo de quem criou a família, abre Definições, Outros encarregados, e lê o código."
+          }
+        }
+      }
+    },
     "join.link": {
       "extractionState": "manual",
       "localizations": {
@@ -3210,6 +3618,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ou cola a ligação do convite"
+          }
+        }
+      }
+    },
+    "join.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your name"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O teu nome"
           }
         }
       }
@@ -3278,6 +3703,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrar na família"
+          }
+        }
+      }
+    },
+    "join.wait.guardian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoever created the family has to confirm you. After that you use the family's parent PIN."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem criou a família tem de confirmar a tua entrada. Depois usas o PIN parental da família."
           }
         }
       }
@@ -4302,6 +4744,23 @@
         }
       }
     },
+    "note.until": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is blocked until %@."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está bloqueado até às %@."
+          }
+        }
+      }
+    },
     "notify.approved": {
       "extractionState": "manual",
       "localizations": {
@@ -4417,6 +4876,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ pede mais tempo"
+          }
+        }
+      }
+    },
+    "notify.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wants to talk about a rule"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quer falar sobre uma regra"
           }
         }
       }
@@ -4638,6 +5114,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "O iCloud não conseguiu preparar o convite: %@"
+          }
+        }
+      }
+    },
+    "pair.guest.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the person who created the family can connect new devices."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só quem criou a família pode ligar novos dispositivos."
+          }
+        }
+      }
+    },
+    "pair.guest.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the other parent"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pede ao outro encarregado"
           }
         }
       }
@@ -5390,6 +5900,23 @@
         }
       }
     },
+    "report.devices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By device"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por dispositivo"
+          }
+        }
+      }
+    },
     "report.earned": {
       "extractionState": "manual",
       "localizations": {
@@ -5832,6 +6359,193 @@
         }
       }
     },
+    "review.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is getting in your way?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que é que te atrapalha?"
+          }
+        }
+      }
+    },
+    "review.replied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your parents replied"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os teus pais responderam"
+          }
+        }
+      }
+    },
+    "review.replied.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They read what you wrote. Talk to them about it."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leram o que escreveste. Fala com eles sobre isso."
+          }
+        }
+      }
+    },
+    "review.repliedWith": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replied: “%@”"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resposta: “%@”"
+          }
+        }
+      }
+    },
+    "review.reply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder"
+          }
+        }
+      }
+    },
+    "review.reply.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The child gets your message."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A criança recebe a tua mensagem."
+          }
+        }
+      }
+    },
+    "review.rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the rules"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver as regras"
+          }
+        }
+      }
+    },
+    "review.send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
+    "review.subject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wants to talk about a rule"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quer falar sobre uma regra"
+          }
+        }
+      }
+    },
+    "review.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a rule stops you from doing something important, tell your parents."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se uma regra te impede de fazer algo importante, diz aos teus pais."
+          }
+        }
+      }
+    },
+    "review.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk about a rule"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falar sobre uma regra"
+          }
+        }
+      }
+    },
     "rules.waiting": {
       "extractionState": "manual",
       "localizations": {
@@ -5845,6 +6559,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "À espera que o dispositivo confirme: %@"
+          }
+        }
+      }
+    },
+    "rulesFile.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the rules of %@?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir as regras de %@?"
+          }
+        }
+      }
+    },
+    "rulesFile.export": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a copy"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar cópia"
+          }
+        }
+      }
+    },
+    "rulesFile.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open file"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ficheiro"
+          }
+        }
+      }
+    },
+    "rulesFile.newer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file was made by a newer version of KidGuard."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ficheiro foi feito por uma versão mais recente da KidGuard."
+          }
+        }
+      }
+    },
+    "rulesFile.replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir"
+          }
+        }
+      }
+    },
+    "rulesFile.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has %d schedules and %d app groups. Limits and the web filter change too."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ficheiro tem %d horários e %d grupos de aplicações. Os limites e o filtro web também mudam."
+          }
+        }
+      }
+    },
+    "rulesFile.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a copy of these rules, or use them for another child. No names, places or use are included."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda uma cópia destas regras ou usa-as noutra criança. Não inclui nomes, locais nem utilização."
+          }
+        }
+      }
+    },
+    "rulesFile.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules in a file"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regras num ficheiro"
+          }
+        }
+      }
+    },
+    "rulesFile.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file does not have KidGuard rules."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ficheiro não tem regras da KidGuard."
           }
         }
       }
@@ -6546,6 +7413,57 @@
         }
       }
     },
+    "settings.leaveGuest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave this family"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair desta família"
+          }
+        }
+      }
+    },
+    "settings.leaveGuest.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave this family on this device?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sair desta família neste dispositivo?"
+          }
+        }
+      }
+    },
+    "settings.leaveGuest.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The family and its rules stay as they are for everyone else."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A família e as regras ficam como estão para os outros."
+          }
+        }
+      }
+    },
     "settings.parentsOnly": {
       "extractionState": "manual",
       "localizations": {
@@ -6933,6 +7851,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolher um PIN parental"
+          }
+        }
+      }
+    },
+    "sharing.adults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your parents share this with %@."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os teus pais partilham isto com %@."
           }
         }
       }
@@ -8395,6 +9330,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Explorar em modo demonstração"
+          }
+        }
+      }
+    },
+    "welcome.guardian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join as another parent"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juntar-me como encarregado"
           }
         }
       }

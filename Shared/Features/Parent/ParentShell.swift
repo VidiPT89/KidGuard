@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Tabs on iPhone; a sidebar with room for everything on iPad and Mac.
 struct ParentShell: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     #if os(iOS)
@@ -33,7 +34,10 @@ struct ParentShell: View {
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 190, ideal: 220)
             #endif
-            .safeAreaInset(edge: .bottom) { SyncFooter().padding(Theme.Space.m) }
+            .safeAreaInset(edge: .bottom) {
+                SyncFooter().padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                    .background { if typeSize.isAccessibilitySize { Rectangle().fill(.bar) } }
+            }
         } detail: {
             NavigationStack { screen(router.destination ?? .home) }
                 .id(router.destination)

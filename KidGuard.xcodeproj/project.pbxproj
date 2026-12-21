@@ -51,6 +51,7 @@
 		58B6A57624F26D7292416944 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D8354012B61FF66A3631E60 /* ShieldActionExtension.swift */; };
 		5AA499A97A32DA7CA96AF127 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FEDB45F1117D743384B8D7 /* Theme.swift */; };
 		5BD473ED37280F449BEF6501 /* KidGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = DF8CB1C1AA1541F81C7D1424 /* KidGuardCore */; };
+		5CDB226AC60EE2FDF829144A /* RulesFileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D5239F553AB9953100FA9F /* RulesFileCard.swift */; };
 		5E2DCF605A555D9D1D574ADA /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 983C953E6EE615AA8D512B3D /* WidgetSnapshot.swift */; };
 		5F0446D0B09B26492FE4D2AE /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED21D42C3D3A74D0EE1BA489 /* RootView.swift */; };
 		5F32C0E95EA3E64AD2A5E152 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1FBEDEE41863115B4864D13E /* PrivacyInfo.xcprivacy */; };
@@ -64,6 +65,7 @@
 		72B3B904936F82BE39528B0B /* ScreenTimeRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5500CF80E6C82441DC7955D1 /* ScreenTimeRules.swift */; };
 		7374C6B5D89946E9B83B47BB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EBB901C09A8EDD70E0122F95 /* Assets.xcassets */; };
 		73D013E5C95F73A5A05B3EC6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7627D906F1C6A844097DB7DE /* HomeView.swift */; };
+		756B2CFA33E5C01D6E74783D /* AccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF9E3AD61132C9E3362CCA8 /* AccessibilityTests.swift */; };
 		76535ADB98DFEEC94A673FB5 /* ShieldMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DEB916E9FDBE11320A5F1D /* ShieldMark.swift */; };
 		769ED3BE9708E45F14E05EE8 /* Enforcer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D05789FC998B804CDDBC0 /* Enforcer.swift */; };
 		790E15CABC89C699A7628D65 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D814FA9E1ADB47669D57F4 /* JoinView.swift */; };
@@ -132,6 +134,7 @@
 		E3128B802F8696EB21DA38AF /* KidGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = B360A6F13AB4E4A15A708651 /* KidGuardCore */; };
 		E69E560A4C85686D54A77BC7 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0004B3616C540D6D04D4B93 /* DeviceInfo.swift */; };
 		E70FF7D4C7295371CBC695D5 /* AppSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B49341165D27654AE03047D1 /* AppSelectionView.swift */; };
+		E7B99330D3AEB84539F3BAA6 /* RulesFileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D5239F553AB9953100FA9F /* RulesFileCard.swift */; };
 		EB4700168DAFBCF937FAFA8F /* RequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D61A88A67F661D2336867C9 /* RequestsView.swift */; };
 		EB970CF748B559C1A7227AD4 /* KidGuardReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 01C48161D627A9269777E79D /* KidGuardReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EC694EECAB29AC29D2C7CC37 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D814FA9E1ADB47669D57F4 /* JoinView.swift */; };
@@ -146,6 +149,7 @@
 		F867583216776A95FB567410 /* KidGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = CE6A4450F29532FD90FC9246 /* KidGuardCore */; };
 		FA09C22B775FEEB1BDB0A5A7 /* ShieldExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96749A9D361CA8E74AA5AC22 /* ShieldExtension.swift */; };
 		FBBF4FA33D130AE4650F4C8D /* SharedContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E77854333256D9AB3BBF98 /* SharedContainer.swift */; };
+		FCB4088DEC32CA04917EDFAE /* AccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF9E3AD61132C9E3362CCA8 /* AccessibilityTests.swift */; };
 		FEE3CD6E902AE7E852FDD856 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FEDB45F1117D743384B8D7 /* Theme.swift */; };
 		FF463ECB9812C8BC3E6CB228 /* SharedContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E77854333256D9AB3BBF98 /* SharedContainer.swift */; };
 /* End PBXBuildFile section */
@@ -256,6 +260,7 @@
 		0FDD67713DA1C87E0BAA0756 /* AddChildView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddChildView.swift; sourceTree = "<group>"; };
 		17D94BFBE4271B6FD395493F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1841345CD6757DFA20F8AF65 /* MacEnforcer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacEnforcer.swift; sourceTree = "<group>"; };
+		1CF9E3AD61132C9E3362CCA8 /* AccessibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityTests.swift; sourceTree = "<group>"; };
 		1FBEDEE41863115B4864D13E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		208FA0B12A099A413F6561A1 /* KidGuardMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KidGuardMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		20B9870B67A7A4C18E18F5DC /* Report.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Report.entitlements; sourceTree = "<group>"; };
@@ -285,6 +290,7 @@
 		6D8F08B8A89E423FA0F04F17 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		70A7A6235D570BEBF4635D8C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		70CD2A3483C641D6965DD648 /* ScreenTimeEnforcer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeEnforcer.swift; sourceTree = "<group>"; };
+		70D5239F553AB9953100FA9F /* RulesFileCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesFileCard.swift; sourceTree = "<group>"; };
 		73013F73CFB12C5619DE4283 /* MonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorExtension.swift; sourceTree = "<group>"; };
 		7627D906F1C6A844097DB7DE /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		772DA18C1F04ED62C4AD756E /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
@@ -547,6 +553,7 @@
 				02765DA4C0C3C0384A180ABD /* MissionsView.swift */,
 				E52A4856BD5B0B951BF631AC /* ParentShell.swift */,
 				6D61A88A67F661D2336867C9 /* RequestsView.swift */,
+				70D5239F553AB9953100FA9F /* RulesFileCard.swift */,
 				CCF920E5FECCDFEC0B3C5D50 /* ScreenTimeView.swift */,
 			);
 			path = Parent;
@@ -594,6 +601,7 @@
 		B67C8CD0EA9B6EBD256B3932 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				1CF9E3AD61132C9E3362CCA8 /* AccessibilityTests.swift */,
 				FA5E65F0550D87F6AF8BBF6B /* FamilyFlowTests.swift */,
 			);
 			path = UITests;
@@ -1082,6 +1090,7 @@
 				B6D2D024CEF17E08BD34D053 /* QRScannerView.swift in Sources */,
 				9900168B4A08606DEA90D41B /* RequestsView.swift in Sources */,
 				D8AF6CA2E2881C4555601C98 /* RootView.swift in Sources */,
+				E7B99330D3AEB84539F3BAA6 /* RulesFileCard.swift in Sources */,
 				6B2E74BCDCF3FBF5B30CE2B4 /* ScreenTimeEnforcer.swift in Sources */,
 				CD611219EA3CE28F94BA3425 /* ScreenTimeRules.swift in Sources */,
 				1FFB2BB236726B1BED4AC075 /* ScreenTimeView.swift in Sources */,
@@ -1139,6 +1148,7 @@
 				9956D6D4B7F449A6275928FC /* Preferences.swift in Sources */,
 				EB4700168DAFBCF937FAFA8F /* RequestsView.swift in Sources */,
 				5F0446D0B09B26492FE4D2AE /* RootView.swift in Sources */,
+				5CDB226AC60EE2FDF829144A /* RulesFileCard.swift in Sources */,
 				86C66E20089D020AB8BC27D6 /* ScreenTimeView.swift in Sources */,
 				D6737EE9FA3CFCB6EC8E3A27 /* SettingsView.swift in Sources */,
 				FF463ECB9812C8BC3E6CB228 /* SharedContainer.swift in Sources */,
@@ -1188,6 +1198,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FCB4088DEC32CA04917EDFAE /* AccessibilityTests.swift in Sources */,
 				552E35EFD250446FAC0700DE /* FamilyFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1209,6 +1220,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				756B2CFA33E5C01D6E74783D /* AccessibilityTests.swift in Sources */,
 				D3452AF1AFA502B2A124298A /* FamilyFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

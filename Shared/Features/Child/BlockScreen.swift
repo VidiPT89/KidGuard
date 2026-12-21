@@ -69,7 +69,7 @@ struct BlockScreen: View {
             }
         }
         #endif
-        HStack(alignment: .top, spacing: Theme.Space.m) { CheckInButton(); SOSButton() }
+        Row(alignment: .top, spacing: Theme.Space.m) { CheckInButton(); SOSButton() }
         Text(t("sos.notice")).font(.footnote).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
     }
 
@@ -114,7 +114,7 @@ struct BlockedAppNote: View {
         VStack(spacing: Theme.Space.m) {
             Mascot(mood: .alert).frame(width: 110, height: 110)
             Text(t("note.title", app)).font(.display(.title2)).multilineTextAlignment(.center)
-            Text(t(status.remaining == nil ? "note.blocked" : "note.limit", status.group.name)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
+            Text(status.group.activeBlock(at: model.now).map { t("note.until", status.group.name, Format.time($0)) } ?? t(status.remaining == nil ? "note.blocked" : "note.limit", status.group.name)).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
             if asked {
                 Label(t("block.asked"), systemImage: "paperplane.fill").foregroundStyle(Theme.good)
             } else {

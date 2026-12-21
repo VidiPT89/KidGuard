@@ -2,7 +2,7 @@ import CloudKit
 import KidGuardCore
 import os
 
-/// Keeps the family in one zone of the parent's private iCloud database, shared with the child's devices.
+/// Keeps the family in one zone of the private iCloud database of whoever created it, shared with the children's devices and other adults.
 @MainActor
 final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     static let containerID = "iCloud.dev.ividi.KidGuard"
@@ -15,22 +15,34 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         /// The server's bookkeeping for each record, needed to update instead of overwrite.
         var fields: [String: Data] = [:]
         var outbox = Outbox()
-        /// Set on the child's device: who owns the zone it was invited to.
+        /// Set on an invited device: who owns the zone it was invited to.
         var zoneOwner: String?
         /// Accounts whose last device was removed, and since when.
         var leaving: [String: Date]?
+        /// Accounts the owner trusts to write rules.
+        var adults: Set<String>?
+        /// Rules from accounts not trusted so far. They count from the moment the owner trusts their author.
+        var held: [String: Held]?
+    }
+
+    private struct Held: Codable {
+        var author: String
+        var record: SyncRecord
     }
 
     var onEvent: ((SyncEvent) -> Void)?
 
     private let role: Role
+    /// An adult invited to somebody else's family.
+    private let isGuest: Bool
     private let store: JSONStore
     private let container = CKContainer(identifier: containerID)
     private var memory: Memory
     private var engine: CKSyncEngine?
 
-    init(role: Role, store: JSONStore) {
+    init(role: Role, isGuest: Bool, store: JSONStore) {
         self.role = role
+        self.isGuest = isGuest
         self.store = store
         memory = store.load(Memory.self, from: Self.file) ?? Memory()
     }
@@ -38,12 +50,21 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     private var zoneID: CKRecordZone.ID {
         CKRecordZone.ID(zoneName: Self.zoneName, ownerName: memory.zoneOwner ?? CKCurrentUserDefaultName)
     }
-    private var database: CKDatabase { role == .parent ? container.privateCloudDatabase : container.sharedCloudDatabase }
+    /// The device of whoever created the family. Everybody else was invited to it.
+    private var isOwner: Bool { role == .parent && !isGuest }
+    private var database: CKDatabase { isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase }
+    private var policy: TrustPolicy {
+        var policy = TrustPolicy(owner: memory.zoneOwner ?? CKCurrentUserDefaultName, adults: memory.adults ?? [])
+        // iCloud never tells a device its own account's real name.
+        if role == .parent { policy.adults.insert(CKCurrentUserDefaultName) }
+        return policy
+    }
 
     // MARK: SyncService
 
     func start() async {
-        guard engine == nil else { return }
+        // Invited devices have nothing to follow before the invitation is accepted.
+        guard engine == nil, isOwner || memory.zoneOwner != nil else { return }
         do {
             guard try await container.accountStatus() == .available else { onEvent?(.status(.noAccount)); return }
         } catch {
@@ -52,9 +73,9 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         guard engine == nil else { return }
         let engine = CKSyncEngine(CKSyncEngine.Configuration(database: database, stateSerialization: memory.engine, delegate: self))
         self.engine = engine
-        if role == .parent, memory.engine == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))]) }
+        if isOwner, memory.engine == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))]) }
         schedule(Array(memory.outbox.pending.values))
-        if role == .parent { await subscribeToAlerts() }
+        if isOwner { await subscribeToAlerts() }
         await refresh()
     }
 
@@ -62,6 +83,7 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
 
     func send(_ records: [SyncRecord]) {
         memory.outbox.add(records)
+        if isOwner { records.forEach(learn) }
         save()
         schedule(records)
     }
@@ -88,7 +110,7 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
 
     /// Erases the family from the parent's iCloud, for every device.
     func eraseEverything() async throws {
-        guard role == .parent else { return }
+        guard isOwner else { return }
         _ = try await container.privateCloudDatabase.deleteRecordZone(withID: zoneID)
         forget()
     }
@@ -99,28 +121,47 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     private static let farewell: TimeInterval = 600
 
     /// Call before the device's own record is deleted: it tells which account the device uses.
-    func willRemove(devices: [String], keeping others: [String]) {
-        guard role == .parent else { return }
-        let kept = Set(others.compactMap(account(ofDevice:)))
-        var leaving = memory.leaving ?? [:]
-        for name in devices.compactMap(account(ofDevice:)) where !kept.contains(name) { leaving[name] = Date() }
-        memory.leaving = leaving
+    func willRemove(_ kind: RecordKind = .device, _ ids: [String]) {
+        endAccess(of: ids.map { "\(kind.rawValue).\($0)" })
         save()
+    }
+
+    /// Accounts that no other device or adult uses lose their access.
+    private func endAccess(of names: [String]) {
+        guard isOwner else { return }
+        let gone = Set(names)
+        let kept = Set(memory.fields.keys.filter { !gone.contains($0) && Self.isMember($0) }.compactMap(account(of:)))
+        for name in names.compactMap(account(of:)) where !kept.contains(name) && name != CKCurrentUserDefaultName {
+            memory.leaving = (memory.leaving ?? [:]).merging([name: Date()]) { first, _ in first }
+        }
+    }
+
+    private static func isMember(_ name: String) -> Bool {
+        name.hasPrefix(RecordKind.device.rawValue + ".") || name.hasPrefix(RecordKind.guardian.rawValue + ".")
+    }
+
+    /// The account of an adult who asked to join, or nil when it is one a child's device uses: a child cannot become a parent.
+    func account(ofGuardian id: String) -> String? {
+        guard isOwner, let name = account(of: "\(RecordKind.guardian.rawValue).\(id)"), name != CKCurrentUserDefaultName else { return nil }
+        let children = memory.fields.keys.filter { $0.hasPrefix(RecordKind.device.rawValue + ".") }.compactMap(account(of:))
+        return children.contains(name) ? nil : name
     }
 
     /// A device of the same account was paired again before its time ran out.
-    func willKeep(device: String) {
-        guard let name = account(ofDevice: device), memory.leaving?.removeValue(forKey: name) != nil else { return }
+    func willKeep(_ kind: RecordKind = .device, _ id: String) {
+        guard let name = account(of: "\(kind.rawValue).\(id)"), memory.leaving?.removeValue(forKey: name) != nil else { return }
         save()
     }
 
-    private func account(ofDevice id: String) -> String? {
-        memory.fields["\(RecordKind.device.rawValue).\(id)"].flatMap(Self.unarchive)?.creatorUserRecordID?.recordName
+    private func account(of name: String) -> String? {
+        memory.fields[name].flatMap(Self.unarchive)?.creatorUserRecordID?.recordName
     }
 
     private func revokeAccess() async {
-        guard role == .parent, let leaving = memory.leaving, !leaving.isEmpty else { return }
-        let due = Set(leaving.filter { Date().timeIntervalSince($0.value) > Self.farewell }.keys)
+        guard isOwner, let leaving = memory.leaving, !leaving.isEmpty else { return }
+        // Someone who came back, perhaps confirmed on another device, stays.
+        let present = Set(memory.fields.keys.filter(Self.isMember).compactMap(account(of:)))
+        let due = Set(leaving.filter { Date().timeIntervalSince($0.value) > Self.farewell }.keys).subtracting(present)
         guard !due.isEmpty else { return }
         do {
             let database = container.privateCloudDatabase
@@ -146,9 +187,9 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         save()
     }
 
-    /// The child's device gives up its own access.
+    /// An invited device gives up its own access.
     func leave() async {
-        guard role == .child, memory.zoneOwner != nil else { return }
+        guard memory.zoneOwner != nil else { return }
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
         do { try await container.sharedCloudDatabase.deleteRecord(withID: shareID) } catch { log.error("Could not leave the share: \(error)") }
     }
@@ -156,6 +197,7 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     // MARK: Pairing
 
     func makeInvitation(title: String) async throws -> URL {
+        guard isOwner else { throw CKError(.permissionFailure) }
         let database = container.privateCloudDatabase
         _ = try await database.save(CKRecordZone(zoneID: zoneID))
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
@@ -273,13 +315,31 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
               let payload = record.encryptedValues["payload"] as? Data else { return nil }
         let prefix = kind.rawValue + "."
         guard record.recordID.recordName.hasPrefix(prefix) else { return nil }
-        // Rules only count when the owner of the zone, the parent, wrote them.
-        let parent = role == .child ? record.recordID.zoneID.ownerName : CKCurrentUserDefaultName
-        if kind.owner == .parent, let author = record.lastModifiedUserRecordID?.recordName, author != parent {
-            log.error("Ignored \(kind.rawValue) not written by the parent")
-            return nil
-        }
         return SyncRecord(id: String(record.recordID.recordName.dropFirst(prefix.count)), kind: kind, updatedAt: changedAt, payload: payload)
+    }
+
+    /// Rules only count when the owner of the zone, or an adult the owner trusts, wrote them.
+    private func isTrusted(_ value: SyncRecord, _ record: CKRecord) -> Bool {
+        guard let author = record.lastModifiedUserRecordID?.recordName, !policy.accepts(value.kind, from: author) else {
+            memory.held?[value.name] = nil
+            return true
+        }
+        log.error("Ignored \(value.kind.rawValue) from an account that is not trusted")
+        if value.kind != .trust { memory.held = (memory.held ?? [:]).merging([value.name: Held(author: author, record: value)]) { $1 } }
+        return false
+    }
+
+    private func learn(_ record: SyncRecord) {
+        guard record.kind == .trust, let trust = record.payload.flatMap({ try? JSONDecoder().decode(FamilyTrust.self, from: $0) }) else { return }
+        memory.adults = Set(trust.accounts.values)
+    }
+
+    /// What was kept from accounts that have just become trusted.
+    private func releaseHeld() -> [SyncRecord] {
+        let policy = policy
+        let ready = (memory.held ?? [:]).filter { policy.accepts($0.value.record.kind, from: $0.value.author) }
+        ready.keys.forEach { memory.held?[$0] = nil }
+        return ready.values.map(\.record)
     }
 
     private func received(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
@@ -287,16 +347,20 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         for change in changes.modifications {
             let record = change.record
             memory.fields[record.recordID.recordName] = Self.archive(record)
-            guard let server = value(of: record) else { continue }
+            guard let server = value(of: record), isTrusted(server, record) else { continue }
             if let waiting = memory.outbox.pending[server.name] {
                 guard ConflictResolver.winner(local: waiting, server: server) == server else { continue }
                 memory.outbox.drop(name: server.name)
             }
+            learn(server)
             incoming.append(server)
         }
+        incoming += releaseHeld()
+        endAccess(of: changes.deletions.map(\.recordID.recordName).filter(Self.isMember))
         for deletion in changes.deletions {
             let name = deletion.recordID.recordName
             memory.fields[name] = nil
+            memory.held?[name] = nil
             memory.outbox.drop(name: name)
             let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
             if parts.count == 2, let kind = RecordKind(rawValue: parts[0]) {
@@ -326,13 +390,14 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
             case .serverRecordChanged:
                 guard let current = failure.error.serverRecord else { continue }
                 memory.fields[name] = Self.archive(current)
-                if let server = value(of: current), ConflictResolver.winner(local: waiting, server: server) == server {
+                if let server = value(of: current), isTrusted(server, current), ConflictResolver.winner(local: waiting, server: server) == server {
                     memory.outbox.drop(name: name)
+                    learn(server)
                     incoming.append(server)
                 } else {
                     retry.append(waiting)
                 }
-            case .zoneNotFound where role == .parent:
+            case .zoneNotFound where isOwner:
                 engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
                 memory.fields[name] = nil
                 retry.append(waiting)

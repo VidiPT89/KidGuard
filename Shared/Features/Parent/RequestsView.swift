@@ -3,6 +3,8 @@ import SwiftUI
 
 struct RequestsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var replying: TimeRequest?
     @State private var declining: TimeRequest?
     @State private var message = ""
 
@@ -19,6 +21,14 @@ struct RequestsView: View {
             }
         }
         .animation(Theme.Motion.smooth, value: pending)
+        .alert(t("review.reply"), isPresented: Binding { replying != nil } set: { if !$0 { replying = nil } }) {
+            TextField(t("request.decline.placeholder"), text: $message)
+            Button(t("review.send")) {
+                if let replying { model.answer(replying, minutes: nil, message: message.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                message = ""
+            }
+            Button(t("common.cancel"), role: .cancel) { message = "" }
+        } message: { Text(t("review.reply.text")) }
         .alert(t("request.decline.title"), isPresented: Binding { declining != nil } set: { if !$0 { declining = nil } }) {
             TextField(t("request.decline.placeholder"), text: $message)
             Button(t("request.decline"), role: .destructive) {
@@ -30,6 +40,7 @@ struct RequestsView: View {
     }
 
     private func subject(_ request: TimeRequest) -> String {
+        if request.asksReview == true { return t("review.subject") }
         let subject = request.groupID.map { id in t("request.group", model.family.children[request.childID]?.rules.groups.first { $0.id == id }?.name ?? "") } ?? t("request.time")
         return request.minutes.map { "\(subject) · \(Strings.duration($0))" } ?? subject
     }
@@ -37,7 +48,7 @@ struct RequestsView: View {
     private func card(_ request: TimeRequest) -> some View {
         let child = model.family.children[request.childID]
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 Avatar(name: child?.name ?? "?", tint: child?.tint ?? .orange)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(child?.name ?? "").font(.display(.headline))
@@ -51,7 +62,14 @@ struct RequestsView: View {
                 Text("“\(request.reason)”").font(.callout).padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
             }
-            HStack(spacing: Theme.Space.s) {
+            if request.asksReview == true {
+                Row(spacing: Theme.Space.s) {
+                    Button { router.open(.time, child: request.childID) } label: { Label(t("review.rules"), systemImage: Destination.time.symbol) }.buttonStyle(SoftButton(isWide: true))
+                    Button { replying = request } label: { Label(t("review.reply"), systemImage: "arrowshape.turn.up.left.fill") }
+                        .buttonStyle(SoftButton(color: Theme.good, isWide: true)).accessibilityIdentifier("reply-\(request.id)")
+                }
+            } else {
+            Row(spacing: Theme.Space.s) {
                 ForEach([15, 30, 60], id: \.self) { minutes in
                     Button { model.answer(request, minutes: minutes) } label: { Text(verbatim: "+\(minutes) min") }
                         .buttonStyle(SoftButton(color: Theme.good, isWide: true))
@@ -63,6 +81,7 @@ struct RequestsView: View {
                     .buttonStyle(SoftButton(color: Theme.danger))
                     .accessibilityLabel(t("request.decline"))
             }
+            }
         }
         .card()
     }
@@ -72,9 +91,10 @@ struct RequestsView: View {
         let (text, symbol, color): (String, String, Color) = switch model.state(of: request) {
         case .approved(let minutes): (t("request.approved", minutes), "checkmark.circle.fill", Theme.good)
         case .declined(let message): (message.isEmpty ? t("request.declined") : t("request.declinedWith", message), "xmark.circle.fill", Theme.danger)
+        case .reviewed(let message): (message.isEmpty ? t("review.replied") : t("review.repliedWith", message), "text.bubble.fill", Theme.good)
         case .expired, .pending: (t("request.expired"), "clock.badge.xmark", Theme.secondary)
         }
-        return HStack(spacing: Theme.Space.m) {
+        return Row(spacing: Theme.Space.m) {
             Image(systemName: symbol).foregroundStyle(color)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(child?.name ?? "") · \(subject(request))").font(.subheadline.weight(.semibold))

@@ -1,12 +1,13 @@
 import KidGuardCore
 import SwiftUI
 
-/// The child's device joining the family: open the invitation, type the code, wait for the parent.
+/// A child's device or another adult joining the family: open the invitation, type the code, wait for the parent.
 struct JoinView: View {
     @Environment(AppModel.self) private var model
     @State private var link = ""
     @State private var code = ""
     @State private var childID: String?
+    @State private var name = ""
     @State private var error: String?
     @State private var isWorking = false
     @State private var isScanning = false
@@ -16,11 +17,11 @@ struct JoinView: View {
             VStack(spacing: Theme.Space.l) {
                 Mascot(mood: .happy).frame(width: 130, height: 130)
                 if model.stage == .awaitingParent {
-                    title("join.wait.title", "join.wait.text")
+                    title("join.wait.title", model.isGuest ? "join.wait.guardian" : "join.wait.text")
                     ProgressView().controlSize(.large)
                     Button(t("common.refresh")) { Task { await model.refresh() } }.buttonStyle(SoftButton())
-                } else if model.children.isEmpty {
-                    title("join.title", "join.text")
+                } else if model.isGuest ? !model.hasFamily : model.children.isEmpty {
+                    title("join.title", model.isGuest ? "join.guardian.text" : "join.text")
                     #if os(iOS)
                     Button { isScanning = true } label: { Label(t("join.scan"), systemImage: "qrcode.viewfinder") }.buttonStyle(PrimaryButton())
                     #endif
@@ -30,7 +31,7 @@ struct JoinView: View {
                         .disabled(isWorking || URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines))?.scheme != "https")
                 } else {
                     title("join.code.title", "join.code.text")
-                    ChildPicker(children: model.children, selection: $childID)
+                    if model.isGuest { field(t("join.name"), $name) } else { ChildPicker(children: model.children, selection: $childID) }
                     field(t("join.code"), $code)
                         .onChange(of: code) { _, value in
                             let clean = PairingCode.normalise(value)
@@ -38,7 +39,7 @@ struct JoinView: View {
                         }
                     Button { identify() } label: { if isWorking { ProgressView() } else { Text(t("common.continue")) } }
                         .buttonStyle(PrimaryButton())
-                        .disabled(isWorking || code.count != 6 || chosen == nil)
+                        .disabled(isWorking || code.count != 6 || (model.isGuest ? cleanName.isEmpty : chosen == nil))
                 }
                 if let message { Text(message).font(.footnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center) }
                 Button(t("common.cancel")) { model.cancelJoining() }.buttonStyle(SoftButton())
@@ -56,6 +57,8 @@ struct JoinView: View {
     }
 
     private var chosen: String? { childID ?? (model.children.count == 1 ? model.children.first?.id : nil) }
+
+    private var cleanName: String { String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)) }
 
     private var message: String? {
         if let error { return error }
@@ -99,10 +102,14 @@ struct JoinView: View {
     }
 
     private func identify() {
-        guard let chosen else { return }
+        guard model.isGuest || chosen != nil else { return }
         isWorking = true
         Task {
-            let accepted = await model.identify(as: chosen, code: code, deviceName: DeviceInfo.name)
+            let accepted = if let chosen, !model.isGuest {
+                await model.identify(as: chosen, code: code, deviceName: DeviceInfo.name)
+            } else {
+                await model.identify(asGuardian: cleanName, code: code)
+            }
             error = accepted ? nil : t("join.badCode")
             isWorking = false
         }

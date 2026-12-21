@@ -10,7 +10,7 @@ struct MissionsView: View {
         Screen {
             ChildPicker(children: model.children, selection: router.selection(in: model))
             if let child = router.child(in: model) {
-                HStack(spacing: Theme.Space.m) {
+                Row(spacing: Theme.Space.m) {
                     SymbolTile(symbol: "star.circle.fill", color: Tint.amber.color, size: 50)
                     VStack(alignment: .leading) {
                         Text(t("mission.balance", model.family.balance(of: child.id))).font(.display(.title3)).contentTransition(.numericText())
@@ -44,7 +44,7 @@ struct MissionsView: View {
     private func row(_ mission: Mission) -> some View {
         let state = model.family.state(of: mission)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 SymbolTile(symbol: mission.symbol, color: state == .approved ? Theme.good : Theme.brand)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mission.title).font(.headline)
@@ -58,7 +58,7 @@ struct MissionsView: View {
                 }
             }
             if state == .waiting {
-                HStack {
+                Row {
                     Button(t("mission.approve")) { model.decide(mission, approve: true) }.buttonStyle(PrimaryButton()).accessibilityIdentifier("approve-\(mission.id)")
                     Button(t("mission.return")) { model.decide(mission, approve: false) }.buttonStyle(SoftButton())
                 }

@@ -22,7 +22,7 @@ struct ActivityView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     ForEach(items) { event in
                         let look = EventText.look(event.topic)
-                        HStack(spacing: Theme.Space.m) {
+                        Row(spacing: Theme.Space.m) {
                             SymbolTile(symbol: look.symbol, color: look.color)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(EventText.describe(event)).font(.subheadline.weight(.medium))
@@ -50,7 +50,7 @@ struct WeeklyReportView: View {
             if let child = router.child(in: model) {
                 let report = WeeklyReport(usage: model.family.usage(of: child.id), now: model.now, calendar: model.calendar)
                 VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    HStack(alignment: .firstTextBaseline) {
+                    Row(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Strings.duration(report.average)).font(.display(.largeTitle, .heavy)).contentTransition(.numericText())
                             Text(t("report.average")).foregroundStyle(Theme.secondary)
@@ -64,6 +64,7 @@ struct WeeklyReportView: View {
                 }
                 .card()
                 groups(child, report)
+                devices(child, report)
                 highlights(child)
             } else {
                 EmptyState(mood: .asleep, title: t("home.empty.title"), message: t("home.empty.text")).card()
@@ -101,11 +102,31 @@ struct WeeklyReportView: View {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 SectionTitle(t("report.groups"))
                 ForEach(items, id: \.0.id) { group, minutes in
-                    HStack(spacing: Theme.Space.m) {
+                    Row(spacing: Theme.Space.m) {
                         SymbolTile(symbol: group.symbol, color: group.tint.color)
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack { Text(group.name).font(.subheadline.weight(.semibold)); Spacer(); Text(Strings.duration(minutes)).font(.subheadline).foregroundStyle(Theme.secondary).monospacedDigit() }
+                            Row { Text(group.name).font(.subheadline.weight(.semibold)); Spacer(); Text(Strings.duration(minutes)).font(.subheadline).foregroundStyle(Theme.secondary).monospacedDigit() }
                             ProgressView(value: Double(minutes), total: Double(max(1, items[0].1))).tint(group.tint.color)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .card()
+        }
+    }
+
+    @ViewBuilder private func devices(_ child: ChildProfile, _ report: WeeklyReport) -> some View {
+        let items = model.family.devices(of: child.id).map { ($0, report.byDevice[$0.id] ?? 0) }.sorted { $0.1 > $1.1 }
+        if items.count > 1 {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                SectionTitle(t("report.devices"))
+                ForEach(items, id: \.0.id) { device, minutes in
+                    Row(spacing: Theme.Space.m) {
+                        SymbolTile(symbol: device.symbol, color: child.tint.color)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Row { Text(device.name).font(.subheadline.weight(.semibold)); Spacer(); Text(Strings.duration(minutes)).font(.subheadline).foregroundStyle(Theme.secondary).monospacedDigit() }
+                            ProgressView(value: Double(minutes), total: Double(max(1, items[0].1))).tint(child.tint.color)
                         }
                     }
                     .accessibilityElement(children: .combine)

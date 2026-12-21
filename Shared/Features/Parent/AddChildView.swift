@@ -88,9 +88,9 @@ struct SymbolPicker: View {
     }
 }
 
-/// The invitation for the child's device: a QR code to scan and a short code to type.
+/// The invitation for a child's device or, with no child, for another adult: a QR code to scan and a short code to type.
 struct PairingView: View {
-    let child: ChildProfile
+    let child: ChildProfile?
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var code = PairingCode.make()
@@ -101,11 +101,13 @@ struct PairingView: View {
         NavigationStack {
             Screen(width: 460) {
                 VStack(spacing: Theme.Space.l) {
-                    Text(t("pair.title", child.name)).font(.display(.title2)).multilineTextAlignment(.center)
-                    if model.isDemo {
+                    Text(child.map { t("pair.title", $0.name) } ?? t("guardian.invite")).font(.display(.title2)).multilineTextAlignment(.center)
+                    if model.isGuest {
+                        EmptyState(mood: .alert, title: t("pair.guest.title"), message: t("pair.guest.text"))
+                    } else if model.isDemo {
                         EmptyState(mood: .alert, title: t("pair.demo.title"), message: t("pair.demo.text"))
                     } else {
-                        Text(t("pair.text")).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
+                        Text(t(child == nil ? "guardian.invite.text" : "pair.text")).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
                         Group {
                             if let link, let image = Self.qr(link.absoluteString) {
                                 Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
@@ -138,7 +140,7 @@ struct PairingView: View {
     }
 
     private func prepare() async {
-        guard !model.isDemo else { return }
+        guard !model.isDemo, !model.isGuest else { return }
         error = nil
         do { link = try await model.invitation(code: code) } catch { self.error = t("pair.failed", error.localizedDescription) }
     }

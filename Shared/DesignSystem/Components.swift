@@ -136,21 +136,38 @@ struct PrimaryButton: ButtonStyle {
 struct SoftButton: ButtonStyle {
     var color: Color = Theme.brand
     var isWide = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.8)
             .foregroundStyle(color)
             .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, typeSize.isAccessibilitySize ? Theme.Space.s : 0)
             .frame(maxWidth: isWide ? .infinity : nil, minHeight: Theme.minimumTarget)
             .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(Theme.Motion.quick, value: configuration.isPressed)
+    }
+}
+
+// MARK: Rows
+
+/// Side by side, or one under the other when the text is at the accessibility sizes and would not fit.
+struct Row<Content: View>: View {
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat?
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout { content }
     }
 }
 
@@ -248,13 +265,14 @@ struct Badge: View {
     let text: String
     let symbol: String
     let color: Color
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         Label(text, systemImage: symbol)
             .font(.caption.weight(.semibold))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .foregroundStyle(color)
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Theme.raised, in: Capsule())
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -333,22 +351,30 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, point) in zip(subviews, arrange(subviews, width: bounds.width).points) {
-            subview.place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: .unspecified)
+        let rows = arrange(subviews, width: bounds.width)
+        for (index, subview) in subviews.enumerated() {
+            let point = rows.points[index]
+            subview.place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: rows.proposals[index])
         }
     }
 
-    private func arrange(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
-        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], proposals: [ProposedViewSize], width: CGFloat, height: CGFloat) {
+        var points: [CGPoint] = [], proposals: [ProposedViewSize] = [], x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            var proposal = ProposedViewSize.unspecified, size = subview.sizeThatFits(.unspecified)
+            // Wider than a whole line: it has to wrap inside it.
+            if size.width > width {
+                proposal = ProposedViewSize(width: width, height: nil)
+                size = subview.sizeThatFits(proposal)
+            }
+            proposals.append(proposal)
             if x > 0, x + size.width > width { x = 0; y += line + spacing; line = 0 }
             points.append(CGPoint(x: x, y: y))
             x += size.width + spacing
             line = max(line, size.height)
             widest = max(widest, x - spacing)
         }
-        return (points, widest, y + line)
+        return (points, proposals, widest, y + line)
     }
 }
 

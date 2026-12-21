@@ -7,11 +7,13 @@ struct HomeView: View {
     @State private var isAdding = false
     @State private var pairing: ChildProfile?
     @State private var confirming: Device?
+    @State private var confirmingGuardian: Guardian?
+    @State private var isRefused = false
     @State private var asksForPIN = false
 
     var body: some View {
         Screen {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 LandingShield(width: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(greeting).font(.display(.title2, .heavy))
@@ -20,7 +22,12 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
 
-            ForEach(model.family.unconfirmedDevices) { device in confirmation(device) }
+            ForEach(model.unconfirmedGuardians) { guardian in
+                confirmation(t("guardian.confirm.title", guardian.name), t("guardian.confirm.text")) { confirmingGuardian = guardian } decline: { model.remove(guardian) }
+            }
+            ForEach(model.family.unconfirmedDevices) { device in
+                confirmation(t("pair.confirm.title", device.name), t("pair.confirm.text", model.family.children[device.childID]?.name ?? "")) { confirming = device } decline: { model.unpair(device) }
+            }
             ForEach(problems, id: \.device.id) { item in problem(item.device, item.state) }
             shortcuts
 
@@ -57,8 +64,11 @@ struct HomeView: View {
         .sheet(item: $pairing) { PairingView(child: $0) }
         .pinPrompt(isPresented: $asksForPIN) {
             if let confirming { model.confirm(confirming) }
+            if let confirmingGuardian { isRefused = !model.confirm(confirmingGuardian) }
             confirming = nil
+            confirmingGuardian = nil
         }
+        .alert(t("guardian.refused.title"), isPresented: $isRefused) { Button("OK") {} } message: { Text(t("guardian.refused.text")) }
     }
 
     private var greeting: String {
@@ -98,20 +108,20 @@ struct HomeView: View {
         }
     }
 
-    private func confirmation(_ device: Device) -> some View {
+    private func confirmation(_ title: String, _ text: String, accept: @escaping () -> Void, decline: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Label(t("pair.confirm.title", device.name), systemImage: "link.badge.plus").font(.display(.headline))
-            Text(t("pair.confirm.text", model.family.children[device.childID]?.name ?? "")).foregroundStyle(Theme.secondary)
-            HStack {
-                Button(t("pair.confirm.yes")) { confirming = device; asksForPIN = true }.buttonStyle(PrimaryButton())
-                Button(t("pair.confirm.no")) { model.unpair(device) }.buttonStyle(SoftButton(color: Theme.danger))
+            Label(title, systemImage: "link.badge.plus").font(.display(.headline))
+            Text(text).foregroundStyle(Theme.secondary)
+            Row {
+                Button(t("pair.confirm.yes")) { confirming = nil; confirmingGuardian = nil; accept(); asksForPIN = true }.buttonStyle(PrimaryButton())
+                Button(t("pair.confirm.no"), action: decline).buttonStyle(SoftButton(color: Theme.danger))
             }
         }
         .card()
     }
 
     private func problem(_ device: Device, _ state: ProtectionState) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
+        Row(alignment: .top, spacing: Theme.Space.m) {
             SymbolTile(symbol: "exclamationmark.shield.fill", color: Theme.danger)
             VStack(alignment: .leading, spacing: 3) {
                 Text(device.name).font(.headline)
@@ -136,7 +146,7 @@ struct ChildCard: View {
         let look = StatusLook(status)
         let devices = model.family.devices(of: child.id)
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 Avatar(name: child.name, tint: child.tint)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(child.name).font(.display(.title3))
@@ -151,21 +161,23 @@ struct ChildCard: View {
                         Text(status.remaining == nil ? t("time.noLimit") : t("time.left")).font(.caption2).foregroundStyle(Theme.secondary).minimumScaleFactor(0.6).lineLimit(1)
                     }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.large)
                 .frame(width: 92, height: 92)
-                .accessibilityElement(children: .combine)
             }
             .contentShape(Rectangle())
             .onTapGesture { router.open(.time, child: child.id) }
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { router.open(.time, child: child.id) }
 
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 if devices.isEmpty {
                     Button { pair(child) } label: { Label(t("pair.device"), systemImage: "qrcode") }.buttonStyle(SoftButton(isWide: true))
                 }
                 ForEach(devices) { device in
-                    HStack(spacing: Theme.Space.s) {
+                    Row(spacing: Theme.Space.s) {
                         Image(systemName: device.symbol).frame(width: 22).foregroundStyle(Theme.secondary)
-                        Text(device.name).lineLimit(1)
+                        Text(device.name)
                         Spacer(minLength: Theme.Space.s)
                         if let battery = device.battery {
                             Label(Format.percent(battery), systemImage: battery < 0.2 ? "battery.25percent" : battery < 0.6 ? "battery.50percent" : "battery.100percent")
@@ -177,9 +189,9 @@ struct ChildCard: View {
                 }
                 WaitingNote(child: child)
                 if let reading = model.lastReading(of: child.id) {
-                    HStack(spacing: Theme.Space.s) {
+                    Row(spacing: Theme.Space.s) {
                         Image(systemName: "location.fill").frame(width: 22).foregroundStyle(Theme.secondary)
-                        Text(model.place(at: reading.coordinate)?.name ?? t("map.onTheMove")).lineLimit(1)
+                        Text(model.place(at: reading.coordinate)?.name ?? t("map.onTheMove"))
                         Spacer(minLength: Theme.Space.s)
                         Text(Format.ago(reading.date, now: model.now)).foregroundStyle(Theme.secondary)
                     }
@@ -188,7 +200,7 @@ struct ChildCard: View {
                 }
             }
 
-            HStack(spacing: Theme.Space.s) {
+            Row(spacing: Theme.Space.s) {
                 PauseButton(child: child, isPaused: isPaused(status))
                 Button { Feedback.play(.success); model.give(15, to: child.id) } label: { Text(verbatim: "+15 min").frame(maxWidth: .infinity) }
                     .buttonStyle(SoftButton(color: Theme.good, isWide: true))

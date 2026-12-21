@@ -30,6 +30,7 @@ struct ScreenTimeView: View {
                 limits(child)
                 schedules(child)
                 holidays(child)
+                RulesFileCard(child: child)
             } else {
                 EmptyState(mood: .asleep, title: t("home.empty.title"), message: t("home.empty.text")).card()
             }
@@ -50,11 +51,12 @@ struct ScreenTimeView: View {
                         .font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center).minimumScaleFactor(0.7)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .frame(width: 190, height: 190)
             .accessibilityElement(children: .combine)
             Badge(text: look.title, symbol: look.symbol, color: look.color)
             WaitingNote(child: child)
-            HStack(spacing: Theme.Space.s) {
+            Row(spacing: Theme.Space.s) {
                 ForEach([15, 30, 60], id: \.self) { minutes in
                     Button { Feedback.play(.success); model.give(minutes, to: child.id) } label: { Text(verbatim: "+\(minutes)") }
                         .buttonStyle(SoftButton(color: Theme.good, isWide: true))
@@ -80,18 +82,18 @@ struct ScreenTimeView: View {
 
     private func limits(_ child: ChildProfile) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack {
+            Row {
                 SectionTitle(t("time.limits"))
                 Spacer()
                 Settled(value: child.id) {
-                    Menu(t("time.applyAll")) {
+                    Menu {
                         ForEach([60, 90, 120, 150, 180, 240], id: \.self) { minutes in
                             Button(Strings.duration(minutes)) {
                                 model.update(child) { $0.rules.dailyLimits = Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, minutes) }) }
                             }
                         }
                         Button(t("time.noLimit")) { model.update(child) { $0.rules.dailyLimits = [:] } }
-                    }
+                    } label: { Text(t("time.applyAll")).foregroundStyle(Theme.brand).frame(minHeight: Theme.minimumTarget).contentShape(Rectangle()) }
                     .font(.subheadline.weight(.semibold))
                     #if os(macOS)
                     .fixedSize()
@@ -136,7 +138,7 @@ struct ScreenTimeView: View {
                     model.update(child) { $0.rules.holidayUntil = value ? calendar.date(byAdding: .day, value: 7, to: tomorrow) : nil }
                 }
             }) {
-                HStack(spacing: Theme.Space.m) {
+                Row(spacing: Theme.Space.m) {
                     SymbolTile(symbol: "beach.umbrella.fill", color: Tint.amber.color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t("holiday.title")).font(.headline)
@@ -160,7 +162,7 @@ struct ScreenTimeView: View {
     private func schedules(_ child: ChildProfile) -> some View {
         let others = model.children.filter { $0.id != child.id && !$0.rules.schedules.isEmpty }
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack {
+            Row {
                 SectionTitle(t("time.schedules"))
                 Spacer()
                 Settled(value: [child] + others) {
@@ -182,9 +184,9 @@ struct ScreenTimeView: View {
             if child.rules.schedules.contains(where: \.isEnabled) { DayPlan(rules: child.rules, showsList: false) }
             if child.rules.schedules.isEmpty { Text(t("time.schedules.empty")).foregroundStyle(Theme.secondary) }
             ForEach(child.rules.schedules) { schedule in
-                HStack(spacing: Theme.Space.m) {
+                Row(spacing: Theme.Space.m) {
                     Button { editing = schedule } label: {
-                        HStack(spacing: Theme.Space.m) {
+                        Row(spacing: Theme.Space.m) {
                             SymbolTile(symbol: schedule.symbol, color: Theme.trust)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(schedule.title).font(.headline)
@@ -218,7 +220,7 @@ private struct LimitRow: View {
 
     var body: some View {
         let limit = child.rules.dailyLimits[day]
-        HStack {
+        Row {
             Text(Format.weekday(day)).frame(minWidth: 96, alignment: .leading)
             Spacer(minLength: 0)
             Button { set((limit ?? 135) - 15) } label: { Image(systemName: "minus.circle.fill") }
@@ -274,6 +276,8 @@ struct WeekChart: View {
             }
         }
         .chartXAxis { AxisMarks { AxisValueLabel().foregroundStyle(Theme.secondary) } }
+        // Seven days have to fit side by side.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 

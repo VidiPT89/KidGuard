@@ -8,7 +8,7 @@ import WidgetKit
 final class AppModel {
     enum Stage: Equatable {
         case welcome, parent
-        /// The child's device: invited, waiting for a parent to confirm it, or fully set up.
+        /// An invited device: joining, waiting for a parent to confirm it, or, for a child, fully set up.
         case joining, awaitingParent, childSetup, child
     }
 
@@ -17,9 +17,11 @@ final class AppModel {
         var childID: String?
         var deviceID = UUID().uuidString
         var setupDone = false
+        /// An adult invited by whoever created the family.
+        var isGuest: Bool?
     }
 
-    enum Celebration: Equatable { case missionApproved(String, Int), timeGranted(Int), declined(String) }
+    enum Celebration: Equatable { case missionApproved(String, Int), timeGranted(Int), declined(String), reviewed(String) }
 
     let preferences = Preferences.shared
     private(set) var vault: PINVault
@@ -84,7 +86,9 @@ final class AppModel {
     var stage: Stage {
         switch session.role {
         case nil: return .welcome
-        case .parent: return .parent
+        case .parent:
+            guard isGuest, !isTrusted else { return .parent }
+            return family.guardians[session.deviceID] == nil ? .joining : .awaitingParent
         case .child:
             guard let id = session.childID, family.children[id] != nil else { return .joining }
             if isDemo { return .child }
@@ -95,6 +99,14 @@ final class AppModel {
 
     var children: [ChildProfile] { family.sortedChildren }
     var currentChild: ChildProfile? { session.childID.flatMap { family.children[$0] } }
+    /// Joined a family that somebody else created.
+    var isGuest: Bool { session.isGuest == true }
+    private var isTrusted: Bool { family.trustedAdults[session.deviceID] != nil }
+    /// The invitation was opened and the family arrived.
+    var hasFamily: Bool { !family.settings.isEmpty }
+    var unconfirmedGuardians: [Guardian] {
+        isGuest || session.role != .parent ? [] : family.sortedGuardians.filter { family.trustedAdults[$0.id] == nil }
+    }
     var hasPIN: Bool { vault.record != nil }
     /// CloudKit and Family Controls need a build signed with the app's entitlements.
     var canUseRealServices: Bool { SharedContainer.isSigned }
@@ -146,7 +158,7 @@ final class AppModel {
     }
 
     private func connect(as role: Role) {
-        let service = CloudKitSyncService(role: role, store: store)
+        let service = CloudKitSyncService(role: role, isGuest: isGuest, store: store)
         sync = service
         service.onEvent = { [weak self] in self?.handle($0) }
         Task { await service.start() }
@@ -155,6 +167,7 @@ final class AppModel {
     func becomeParent(pin: String) async {
         let record = await Task.detached { PINRecord(secret: pin) }.value
         session.role = .parent
+        session.isGuest = nil
         connect(as: .parent)
         updateFamily { $0.pin = record }
         saveSession()
@@ -220,6 +233,7 @@ final class AppModel {
                 try await cloud.eraseEverything()
             } else {
                 if session.role == .child { remove([(.device, session.deviceID), (.appList, session.deviceID)]) ; await cloud.refresh(); await cloud.leave() }
+                if isGuest { remove([(.guardian, session.deviceID)]); await cloud.refresh(); await cloud.leave() }
                 cloud.forget()
             }
         }
@@ -322,15 +336,26 @@ final class AppModel {
         update(child) { $0.rules.pause = nil }
     }
 
-    func give(_ minutes: Int, to childID: String, group: String? = nil) {
-        commit(Grant(childID: childID, day: DayKey(clock, calendar: calendar), minutes: minutes, groupID: group, createdAt: clock))
+    func give(_ minutes: Int, to childID: String, group: String? = nil, id: String = UUID().uuidString) {
+        commit(Grant(id: id, childID: childID, day: DayKey(clock, calendar: calendar), minutes: minutes, groupID: group, createdAt: clock))
     }
 
     func answer(_ request: TimeRequest, minutes: Int?, message: String = "") {
         guard state(of: request) == .pending else { return }
         Feedback.play(minutes == nil ? .tap : .success)
         commit(Answer(requestID: request.id, approvedMinutes: minutes, message: message, updatedAt: clock))
-        if let minutes { give(minutes, to: request.childID, group: request.groupID) }
+        // Sharing the request's identifier, two parents who approve at once still give the time only once.
+        if let minutes { give(minutes, to: request.childID, group: request.groupID, id: request.id) }
+    }
+
+    func block(_ group: AppGroup, of child: ChildProfile, until date: Date?) {
+        Feedback.play(date == nil ? .success : .lock)
+        update(child) { item in
+            guard let index = item.rules.groups.firstIndex(where: { $0.id == group.id }) else { return }
+            let isRunning = item.rules.groups[index].activeBlock(at: clock) != nil
+            item.rules.groups[index].blockedUntil = date
+            if !isRunning { item.rules.groups[index].blockedSince = date == nil ? nil : clock }
+        }
     }
 
     func save(_ place: Place) { commit(stamped(place)) }
@@ -389,7 +414,7 @@ final class AppModel {
     }
 
     func confirm(_ device: Device) {
-        (sync as? CloudKitSyncService)?.willKeep(device: device.id)
+        (sync as? CloudKitSyncService)?.willKeep(.device, device.id)
         updateFamily {
             $0.approvedDevices.insert(device.id)
             $0.pairingCode = nil
@@ -398,7 +423,30 @@ final class AppModel {
     }
 
     private func endAccess(of devices: [String]) {
-        (sync as? CloudKitSyncService)?.willRemove(devices: devices, keeping: family.devices.keys.filter { !devices.contains($0) })
+        (sync as? CloudKitSyncService)?.willRemove(.device, devices)
+    }
+
+    /// Returns false when iCloud does not vouch for this adult, for instance because a child's device uses the same account.
+    func confirm(_ guardian: Guardian) -> Bool {
+        guard !isGuest, let cloud = sync as? CloudKitSyncService, let account = cloud.account(ofGuardian: guardian.id) else { return false }
+        cloud.willKeep(.guardian, guardian.id)
+        var accounts = family.trustedAdults
+        accounts[guardian.id] = account
+        commit(FamilyTrust(accounts: accounts, updatedAt: clock))
+        updateFamily { $0.pairingCode = nil }
+        Feedback.play(.success)
+        return true
+    }
+
+    func remove(_ guardian: Guardian) {
+        guard !isGuest else { return }
+        (sync as? CloudKitSyncService)?.willRemove(.guardian, [guardian.id])
+        var accounts = family.trustedAdults
+        accounts[guardian.id] = nil
+        commit(FamilyTrust(accounts: accounts, updatedAt: clock))
+        remove([(.guardian, guardian.id)])
+        // Devices ignore what this account wrote from now on, so the rules it left are signed again by the owner.
+        if let rules = try? family.rules() { sync?.send(rules) }
     }
 
     func unpair(_ device: Device) {
@@ -413,7 +461,7 @@ final class AppModel {
     }
 
     func join(_ metadata: CKShare.Metadata) {
-        guard canUseRealServices, !isDemo, session.role != .parent, stage != .child else { return }
+        guard canUseRealServices, !isDemo, session.role != .parent || isGuest, stage != .child, stage != .parent else { return }
         let service = beginJoining()
         Task {
             do { try await service.accept(metadata) } catch { syncStatus = .failed(error.localizedDescription) }
@@ -422,10 +470,11 @@ final class AppModel {
 
     private func beginJoining() -> CloudKitSyncService {
         sync?.stop()
-        let service = CloudKitSyncService(role: .child, store: store)
+        let role: Role = isGuest ? .parent : .child
+        let service = CloudKitSyncService(role: role, isGuest: isGuest, store: store)
         service.onEvent = { [weak self] in self?.handle($0) }
         sync = service
-        session.role = .child
+        session.role = role
         saveSession()
         return service
     }
@@ -438,9 +487,18 @@ final class AppModel {
         saveSession()
     }
 
-    func startJoining() {
-        session.role = .child
+    func startJoining(asGuardian: Bool = false) {
+        session.role = asGuardian ? .parent : .child
+        session.isGuest = asGuardian ? true : nil
         saveSession()
+    }
+
+    /// The same check for an adult, who then waits for the family's creator.
+    func identify(asGuardian name: String, code: String) async -> Bool {
+        guard let expected = family.family.pairingCode,
+              await Task.detached(operation: { expected.matches(code) }).value else { return false }
+        commit(Guardian(id: session.deviceID, name: name, updatedAt: clock))
+        return true
     }
 
     /// Checks the code on the parent's screen and presents this device to the family.
@@ -551,10 +609,16 @@ final class AppModel {
         changed()
     }
 
+    func requestReview(_ reason: String) {
+        guard let childID = session.childID else { return }
+        Feedback.play(.success)
+        commit(TimeRequest(childID: childID, asksReview: true, reason: reason, createdAt: clock))
+    }
+
     func requestTime(group: String?, minutes: Int? = nil, reason: String) {
         guard let childID = session.childID else { return }
         // Asking again replaces what is still waiting, so parents never get a pile of equal requests.
-        remove(family.requests(of: childID).filter { $0.groupID == group && state(of: $0) == .pending }.map { (.request, $0.id) })
+        remove(family.requests(of: childID).filter { $0.groupID == group && $0.asksReview != true && state(of: $0) == .pending }.map { (.request, $0.id) })
         Feedback.play(.success)
         commit(TimeRequest(childID: childID, groupID: group, minutes: minutes, reason: reason, createdAt: clock))
     }
@@ -620,9 +684,29 @@ final class AppModel {
         guard !fresh.isEmpty else { return }
         for record in fresh where !isFirstSync {
             guard let payload = record.payload else { continue }
-            session.role == .parent ? tellParent(record.kind, payload) : tellChild(record.kind, payload)
+            if stage == .parent { tellParent(record.kind, payload) } else if session.role == .child { tellChild(record.kind, payload) }
         }
         if session.role == .parent, fresh.contains(where: { $0.kind == .familySettings }) { vault.record = family.family.pin }
+        if !isGuest, session.role == .parent, !isDemo {
+            // An adult who left by themselves is no longer trusted either.
+            for record in fresh where record.kind == .guardian && record.payload == nil && family.trustedAdults[record.id] != nil {
+                remove(Guardian(id: record.id, name: "", updatedAt: clock))
+            }
+        }
+        if isGuest, !isDemo, isTrusted != session.setupDone {
+            // Before the first confirmation there is nothing to lose.
+            guard isTrusted else {
+                // The family's creator removed this adult.
+                Task {
+                    await (sync as? CloudKitSyncService)?.leave()
+                    try? await resetDevice(eraseCloud: false)
+                }
+                return
+            }
+            session.setupDone = true
+            saveSession()
+            Task { _ = await Notifier.shared.requestAuthorization() }
+        }
         // A parent removed this device, or the whole child.
         if session.role == .child, !isDemo, session.setupDone, !family.family.approvedDevices.contains(session.deviceID) {
             enforcer.stop()
@@ -633,7 +717,7 @@ final class AppModel {
             return
         }
         changed()
-        if session.role == .parent { prune() }
+        if stage == .parent { prune() }
         if stage == .child, !isDemo {
             if let rulesBefore, let rules = currentChild?.rules, rules != rulesBefore { tellAboutRules() }
             heartbeat(force: false)
@@ -656,6 +740,10 @@ final class AppModel {
         switch kind {
         case .request:
             guard preferences.allows(.requests), let item = decode(TimeRequest.self, payload), item.createdAt > recent else { return }
+            if item.asksReview == true {
+                Notifier.shared.post(id: item.id, title: t("notify.review", name(item.childID)), body: item.reason)
+                return
+            }
             let group = item.groupID.flatMap { id in family.children[item.childID]?.rules.groups.first { $0.id == id }?.name }
             Notifier.shared.post(id: item.id, title: group.map { t("notify.request.group", name(item.childID), $0) } ?? t("notify.request.time", name(item.childID)), body: item.reason)
         case .event:
@@ -683,7 +771,12 @@ final class AppModel {
         guard let childID = session.childID else { return }
         switch kind {
         case .answer:
-            guard let answer = decode(Answer.self, payload), family.requests[answer.id]?.childID == childID else { return }
+            guard let answer = decode(Answer.self, payload), let request = family.requests[answer.id], request.childID == childID else { return }
+            if request.asksReview == true {
+                celebrate(.reviewed(answer.message))
+                notifyChild(answer.id, answer.message.isEmpty ? t("review.replied") : answer.message)
+                return
+            }
             if let minutes = answer.approvedMinutes {
                 celebrate(.timeGranted(minutes))
                 notifyChild(answer.id, t("notify.approved", minutes))

@@ -13,7 +13,7 @@ struct AppsView: View {
             ChildPicker(children: model.children, selection: router.selection(in: model))
             if let child = router.child(in: model) {
                 let status = model.status(of: child)
-                HStack {
+                Row {
                     SectionTitle(t("apps.groups"))
                     Spacer()
                     Button { editing = AppGroup(name: "", symbol: Self.symbols[0], tint: .violet) } label: { Label(t("apps.new"), systemImage: "plus") }
@@ -43,7 +43,7 @@ struct AppsView: View {
             Text(t("web.text")).font(.subheadline).foregroundStyle(Theme.secondary)
             Toggle(t("web.adult"), isOn: Binding { child.rules.web.limitsAdultContent } set: { value in model.update(child) { $0.rules.web.limitsAdultContent = value } })
                 .toggleStyle(.switch)
-            HStack {
+            Row {
                 TextField(t("web.placeholder"), text: $site)
                     .textFieldStyle(.roundedBorder).autocorrectionDisabled()
                     #if os(iOS)
@@ -94,7 +94,7 @@ private struct GroupCard: View {
     var body: some View {
         let group = status.group
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack(spacing: Theme.Space.m) {
+            Row(spacing: Theme.Space.m) {
                 SymbolTile(symbol: group.symbol, color: group.tint.color, size: 46)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.name).font(.display(.headline))
@@ -112,9 +112,12 @@ private struct GroupCard: View {
                 .pickerStyle(.menu)
                 #endif
             }
+            if group.policy != .alwaysAllowed, group.policy != .blocked { blockForNow(group) }
             if case .limited(let minutes) = group.policy {
                 HStack {
                     ProgressView(value: min(1, Double(status.used) / Double(max(1, minutes)))).tint(status.isBlocked ? Theme.danger : group.tint.color)
+                        // The minutes used are already said above.
+                        .accessibilityHidden(true)
                     Button { set(.limited(minutes: max(0, minutes - 15))) } label: { Image(systemName: "minus.circle.fill") }
                         .disabled(minutes == 0).accessibilityLabel(t("time.less", group.name))
                     Text(Strings.duration(minutes)).font(.display(.body, .semibold)).monospacedDigit().contentTransition(.numericText()).fixedSize()
@@ -125,6 +128,44 @@ private struct GroupCard: View {
             }
         }
         .card()
+    }
+
+    @ViewBuilder private func blockForNow(_ group: AppGroup) -> some View {
+        let calendar = model.calendar
+        if let until = group.activeBlock(at: model.now) {
+            Settled(value: until) {
+                Row {
+                    Image(systemName: "lock.fill").foregroundStyle(Theme.danger).accessibilityHidden(true)
+                    DatePicker(t("block.now.until"), selection: Binding { until } set: { date in
+                        // A time that has already passed means tomorrow.
+                        let time = calendar.dateComponents([.hour, .minute], from: date)
+                        if let next = calendar.nextDate(after: model.now, matching: time, matchingPolicy: .nextTime) { model.block(group, of: child, until: next) }
+                    }, displayedComponents: .hourAndMinute)
+                    .environment(\.locale, Format.locale)
+                    Button(t("block.now.lift")) { withAnimation(Theme.Motion.quick) { model.block(group, of: child, until: nil) } }
+                        .buttonStyle(SoftButton(color: Theme.good)).accessibilityIdentifier("unblock-\(group.id)")
+                }
+            }
+        } else {
+            Settled(value: group) {
+                Menu {
+                    ForEach([1, 2, 4], id: \.self) { hours in
+                        Button(t(hours == 1 ? "block.now.hour" : "block.now.hours", hours)) { block(group, until: model.now.addingTimeInterval(Double(hours) * 3600)) }
+                    }
+                    Button(t("block.now.today")) { block(group, until: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: model.now))) }
+                } label: { Label(t("block.now"), systemImage: "lock.fill") }
+                #if os(macOS)
+                .menuStyle(.button)
+                #endif
+                .menuIndicator(.hidden)
+                .buttonStyle(SoftButton(color: Theme.danger, isWide: true))
+                .accessibilityIdentifier("block-\(group.id)")
+            }
+        }
+    }
+
+    private func block(_ group: AppGroup, until date: Date?) {
+        withAnimation(Theme.Motion.quick) { model.block(group, of: child, until: date) }
     }
 
     private func set(_ policy: GroupPolicy) {
