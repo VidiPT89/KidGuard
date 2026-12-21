@@ -1,0 +1,40 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard shares this device's location with the parents of the family, also when the app is closed, so they know you arrived safely."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard shares this Mac's location with the parents of the family."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste Mac com os pais."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
