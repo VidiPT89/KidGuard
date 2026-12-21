@@ -63,3 +63,12 @@ You need a paid Apple Developer team, a parent device, a child's iPhone or iPad 
 - [ ] A full pass with VoiceOver on each platform
 - [ ] The largest Dynamic Type sizes
 - [ ] Reduce Motion
+
+## Warnings and confirmations
+
+- [ ] On iPhone and iPad, the child is told 15, 5 and 1 minute before the daily limit, with KidGuard closed
+- [ ] On iPhone and iPad, the child is told 5 minutes before a group's limit and before a schedule starts
+- [ ] The same warnings appear on a child's Mac
+- [ ] After a rule changes, the parent sees "Waiting for the device to confirm" and it goes away once the child's device applies it
+- [ ] With school holidays on, school and study do not block and bedtime still does
+- [ ] Turning location off on the child's device shows on the parent's map

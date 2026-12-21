@@ -19,17 +19,22 @@
 - ✅ One app, two roles: a parent dashboard and a child mode, on iPhone, iPad and Mac
 - ✅ A card per child: today's screen time, current state, battery and last known location, with Pause now and +15 min one tap away
 - ✅ Daily limits for each day of the week, and schedules for bedtime, school and study that run on the child's device even with no network
+- ✅ Ready-made schedules, copying from one child to another, and a school holidays switch that rests school and study until the day you choose
+- ✅ Fair warnings: the child is told 15, 5 and 1 minute before the day's time ends, and 5 minutes before a group's limit or a schedule
+- ✅ Honest changes: the parent sees when a new rule is still waiting for the child's device to confirm it
 - ✅ App groups with a name, an icon and a colour, each one allowed, limited or blocked, plus apps that are always allowed
 - ✅ Web filter on iPhone and iPad: limit adult content and keep your own lists of blocked and allowed sites
 - ✅ A family map with every child, the accuracy and the time of the reading, and a button to ask for a fresh location
 - ✅ Places such as Home and School with an adjustable radius, and alerts when a child arrives or leaves
 - ✅ The day's route as a timeline, kept for 30 days, 7 days or not at all
 - ✅ Missions: tasks set by the parent that pay extra minutes once approved
-- ✅ Requests: the child asks for more time or for an app group, the parent answers in one tap
+- ✅ Requests: the child says how much time and for what, and can cancel; the parent answers in one tap
 - ✅ Check-in and a press-and-hold SOS that sends the location with a priority alert
 - ✅ A block screen in the app's own colours that says why and offers to ask for more time
 - ✅ A child's MacBook is covered too: time per app group, limits, schedules and blocked apps, with a warning to the parent if protection stops
-- ✅ Activity timeline and a weekly report with the trend against the week before
+- ✅ Activity timeline and a weekly report with the trend against the week before and the day summed up in a sentence
+- ✅ The child's day as a strip, with what is on now and what comes next
+- ✅ Help and the state of this device's permissions in Settings
 - ✅ Nothing hidden: the child always sees what is shared, and the app never reads messages, records calls, captures the screen or listens to the microphone
 - ✅ Parent PIN with optional Face ID or Touch ID
 - ✅ Menu bar companion on the Mac and widgets with the time left
@@ -87,6 +92,12 @@ Recent iOS versions can also give parents the real names of the apps in use, but
 
 **Settings** is where you choose Português (PT-PT) or English, Dark, Light or System appearance, notifications, the parent PIN, how long location history is kept, and open the [privacy policy](PRIVACY.md).
 
+## 🔒 Privacy
+
+Family data stays in the family's private iCloud and on its devices. There is no server of ours, no analytics and no ads. The [privacy policy](PRIVACY.md) says exactly what is kept, where and for how long. Please never post real names, locations or screenshots of a child in an issue; security problems go through [SECURITY.md](SECURITY.md).
+
+**KidGuard is not an emergency service.** SOS alerts the parents and depends on the internet. In danger, call 112 or the local emergency number.
+
 ## 🧪 Testing
 
 Run the core checks:
@@ -95,7 +106,7 @@ Run the core checks:
 ./scripts/test.sh
 ```
 
-The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, and that every user-facing string exists in both languages.
+The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, and that every user-facing string exists in both languages.
 
 Run the UI tests:
 

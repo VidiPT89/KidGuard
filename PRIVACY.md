@@ -17,7 +17,7 @@ KidGuard is a parental control app, so it handles personal data about children. 
 | Location of the child's device: position, accuracy and time | The family map, the day's route and arrival alerts |
 | Screen time: the total of the day and the time per app group | Limits, charts and the weekly report |
 | Requests, missions, check-ins and SOS alerts | To show and answer them |
-| Device name, model, battery level and last sign of life | The child's card and the "protection interrupted" alert |
+| Device name, model, battery level, last sign of life, whether location is on and which version of the rules it applies | The child's card, the "protection interrupted" alert and knowing that a change arrived |
 | On a child's Mac, the list of installed apps with their icons | So the parent can sort them into groups |
 
 On iPhone and iPad, the apps chosen for each group and the time per app stay on the child's device. iOS does not reveal them to the parent through KidGuard.
@@ -36,7 +36,7 @@ The camera is used only to scan the pairing code; no picture is kept. Face ID an
 
 ## For how long
 
-Location history is kept for 30 days, 7 days or not at all, as chosen in **Settings > Data and privacy**. With **Do not keep**, only the latest position stays, for one day at most.
+Location history is kept for 7 days unless the parent chooses 30 days or not at all in **Settings > Data and privacy**. With **Do not keep**, only the latest position stays, for one day at most.
 
 ## How to erase it
 
