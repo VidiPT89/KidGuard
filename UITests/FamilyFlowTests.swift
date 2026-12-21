@@ -67,6 +67,8 @@ final class FamilyFlowTests: XCTestCase {
     func testLanguageChangesInPlace() {
         launch("-screen", "settings")
         press(element("language"))
+        // Long enough for new data to arrive with the menu open, which must not stop it from answering.
+        Thread.sleep(forTimeInterval: 6)
         press(text("Português (PT-PT)"))
         expect(text("Definições"))
     }
@@ -113,7 +115,37 @@ final class FamilyFlowTests: XCTestCase {
         launch("-child", "demo-tomas")
         press(element("ask-time"))
         press(element("ask-send"))
-        expect(text("Waiting for an answer"))
+        // The demo's parent answers a moment later. Nothing else was approved for Tomás today.
+        expect(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Approved: +15 min' OR value CONTAINS 'Approved: +15 min'")).firstMatch)
+    }
+
+    func testTheChildCanCancelARequest() {
+        launch("-child", "demo-matilde")
+        let cancel = element("cancel-request")
+        press(cancel)
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: cancel)
+        waitForExpectations(timeout: Self.patience)
+    }
+
+    func testAWrongPINChangesNothing() {
+        launch("-screen", "settings")
+        press(app.buttons["Change PIN"].firstMatch)
+        let field = element("pin-field")
+        press(field)
+        field.typeText("0000")
+        press(element("pin-continue"))
+        expect(text("Wrong PIN."))
+        XCTAssertTrue(element("pin-field").exists)
+    }
+
+    func testAChangeWaitsForTheDeviceToConfirm() {
+        launch()
+        press(element("pause-demo-matilde"))
+        press(text("For 30 minutes"))
+        let waiting = element("rules-waiting-demo-matilde")
+        expect(waiting)
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: waiting)
+        waitForExpectations(timeout: Self.patience)
     }
 
     func testSOSNeedsTwoFullSeconds() {
