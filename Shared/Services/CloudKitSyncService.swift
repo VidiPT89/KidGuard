@@ -1,0 +1,378 @@
+import CloudKit
+import KidGuardCore
+import os
+
+/// Keeps the family in one zone of the parent's private iCloud database, shared with the child's devices.
+@MainActor
+final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
+    static let containerID = "iCloud.dev.ividi.KidGuard"
+    private static let zoneName = "Family"
+    private static let file = "cloud"
+    private let log = Logger(subsystem: "dev.ividi.KidGuard", category: "sync")
+
+    private struct Memory: Codable {
+        var engine: CKSyncEngine.State.Serialization?
+        /// The server's bookkeeping for each record, needed to update instead of overwrite.
+        var fields: [String: Data] = [:]
+        var outbox = Outbox()
+        /// Set on the child's device: who owns the zone it was invited to.
+        var zoneOwner: String?
+        /// Accounts whose last device was removed, and since when.
+        var leaving: [String: Date]?
+    }
+
+    var onEvent: ((SyncEvent) -> Void)?
+
+    private let role: Role
+    private let store: JSONStore
+    private let container = CKContainer(identifier: containerID)
+    private var memory: Memory
+    private var engine: CKSyncEngine?
+
+    init(role: Role, store: JSONStore) {
+        self.role = role
+        self.store = store
+        memory = store.load(Memory.self, from: Self.file) ?? Memory()
+    }
+
+    private var zoneID: CKRecordZone.ID {
+        CKRecordZone.ID(zoneName: Self.zoneName, ownerName: memory.zoneOwner ?? CKCurrentUserDefaultName)
+    }
+    private var database: CKDatabase { role == .parent ? container.privateCloudDatabase : container.sharedCloudDatabase }
+
+    // MARK: SyncService
+
+    func start() async {
+        guard engine == nil else { return }
+        do {
+            guard try await container.accountStatus() == .available else { onEvent?(.status(.noAccount)); return }
+        } catch {
+            onEvent?(.status(.offline))
+        }
+        guard engine == nil else { return }
+        let engine = CKSyncEngine(CKSyncEngine.Configuration(database: database, stateSerialization: memory.engine, delegate: self))
+        self.engine = engine
+        if role == .parent, memory.engine == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))]) }
+        schedule(Array(memory.outbox.pending.values))
+        if role == .parent { await subscribeToAlerts() }
+        await refresh()
+    }
+
+    func stop() { engine = nil }
+
+    func send(_ records: [SyncRecord]) {
+        memory.outbox.add(records)
+        save()
+        schedule(records)
+    }
+
+    func refresh() async {
+        guard let engine else { return }
+        onEvent?(.status(.syncing))
+        do {
+            try await engine.fetchChanges()
+            try await engine.sendChanges()
+            await revokeAccess()
+            onEvent?(.finished(Date()))
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Forgets this family on this device. What is in iCloud is not touched.
+    func forget() {
+        engine = nil
+        memory = Memory()
+        store.remove(Self.file)
+    }
+
+    /// Erases the family from the parent's iCloud, for every device.
+    func eraseEverything() async throws {
+        guard role == .parent else { return }
+        _ = try await container.privateCloudDatabase.deleteRecordZone(withID: zoneID)
+        forget()
+    }
+
+    // MARK: Losing access
+
+    /// Removed devices get this long to hear about it, so they can lift their rules and leave by themselves.
+    private static let farewell: TimeInterval = 600
+
+    /// Call before the device's own record is deleted: it tells which account the device uses.
+    func willRemove(devices: [String], keeping others: [String]) {
+        guard role == .parent else { return }
+        let kept = Set(others.compactMap(account(ofDevice:)))
+        var leaving = memory.leaving ?? [:]
+        for name in devices.compactMap(account(ofDevice:)) where !kept.contains(name) { leaving[name] = Date() }
+        memory.leaving = leaving
+        save()
+    }
+
+    /// A device of the same account was paired again before its time ran out.
+    func willKeep(device: String) {
+        guard let name = account(ofDevice: device), memory.leaving?.removeValue(forKey: name) != nil else { return }
+        save()
+    }
+
+    private func account(ofDevice id: String) -> String? {
+        memory.fields["\(RecordKind.device.rawValue).\(id)"].flatMap(Self.unarchive)?.creatorUserRecordID?.recordName
+    }
+
+    private func revokeAccess() async {
+        guard role == .parent, let leaving = memory.leaving, !leaving.isEmpty else { return }
+        let due = Set(leaving.filter { Date().timeIntervalSince($0.value) > Self.farewell }.keys)
+        guard !due.isEmpty else { return }
+        do {
+            let database = container.privateCloudDatabase
+            let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
+            if let share = try await database.record(for: shareID) as? CKShare {
+                let guests = share.participants.filter { $0.role != .owner }
+                let gone = guests.filter { due.contains($0.userIdentity.userRecordID?.recordName ?? "") }
+                if !guests.isEmpty, gone.count == guests.count {
+                    // Nobody is left, so the link goes too.
+                    try await database.deleteRecord(withID: shareID)
+                } else if !gone.isEmpty {
+                    gone.forEach(share.removeParticipant)
+                    _ = try await database.save(share)
+                }
+            }
+        } catch let error as CKError where error.code == .unknownItem {
+            // There is no share any more.
+        } catch {
+            log.error("Could not revoke access: \(error)")
+            return
+        }
+        due.forEach { memory.leaving?[$0] = nil }
+        save()
+    }
+
+    /// The child's device gives up its own access.
+    func leave() async {
+        guard role == .child, memory.zoneOwner != nil else { return }
+        let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
+        do { try await container.sharedCloudDatabase.deleteRecord(withID: shareID) } catch { log.error("Could not leave the share: \(error)") }
+    }
+
+    // MARK: Pairing
+
+    func makeInvitation(title: String) async throws -> URL {
+        let database = container.privateCloudDatabase
+        _ = try await database.save(CKRecordZone(zoneID: zoneID))
+        let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
+        let share = (try? await database.record(for: shareID) as? CKShare) ?? CKShare(recordZoneID: zoneID)
+        share[CKShare.SystemFieldKey.title] = title
+        if #available(iOS 26, macOS 26, *) {
+            // A link that works once, for one device.
+            let guest = CKShare.Participant.oneTimeURLParticipant()
+            guest.permission = .readWrite
+            share.publicPermission = .none
+            share.addParticipant(guest)
+            guard let saved = try await database.save(share) as? CKShare,
+                  let url = saved.oneTimeURL(for: guest.participantID) else { throw CKError(.internalError) }
+            return url
+        }
+        share.publicPermission = .readWrite
+        guard let url = (try await database.save(share) as? CKShare)?.url else { throw CKError(.internalError) }
+        return url
+    }
+
+    func accept(_ link: URL) async throws { try await accept(try await container.shareMetadata(for: link)) }
+
+    func accept(_ metadata: CKShare.Metadata) async throws {
+        _ = try await container.accept(metadata)
+        engine = nil
+        memory = Memory(zoneOwner: metadata.share.recordID.zoneID.ownerName)
+        save()
+        await start()
+    }
+
+    /// An SOS must be seen even when the parent's app is not running, so iCloud shows this alert by itself.
+    private func subscribeToAlerts() async {
+        let subscription = CKQuerySubscription(recordType: RecordType.alert, predicate: NSPredicate(value: true),
+                                               subscriptionID: "sos", options: .firesOnRecordCreation)
+        subscription.zoneID = zoneID
+        let info = CKSubscription.NotificationInfo()
+        info.title = t("notify.sos.title")
+        info.alertBody = t("notify.sos.push")
+        info.soundName = "default"
+        subscription.notificationInfo = info
+        do { _ = try await container.privateCloudDatabase.save(subscription) } catch { log.error("Alert subscription: \(error)") }
+    }
+
+    // MARK: CKSyncEngineDelegate
+
+    func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        guard syncEngine === engine else { return }
+        switch event {
+        case .stateUpdate(let update):
+            memory.engine = update.stateSerialization
+            save()
+        case .accountChange(let change):
+            if case .signIn = change.changeType { schedule(Array(memory.outbox.pending.values)) } else { onEvent?(.status(.noAccount)) }
+        case .fetchedDatabaseChanges(let changes):
+            if changes.deletions.contains(where: { $0.zoneID == zoneID }) { onEvent?(.status(.unavailable)) }
+        case .fetchedRecordZoneChanges(let changes):
+            received(changes)
+        case .sentRecordZoneChanges(let sent):
+            confirm(sent)
+        case .didFetchChanges, .didSendChanges:
+            onEvent?(.finished(Date()))
+        case .willFetchChanges, .willSendChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .sentDatabaseChanges:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        let changes = syncEngine.state.pendingRecordZoneChanges.filter(context.options.scope.contains)
+        var saves: [CKRecord] = [], deletions: [CKRecord.ID] = []
+        for change in changes.prefix(200) {
+            switch change {
+            case .saveRecord(let id):
+                if let waiting = memory.outbox.pending[id.recordName], waiting.payload != nil {
+                    saves.append(cloudRecord(waiting, id: id))
+                } else {
+                    syncEngine.state.remove(pendingRecordZoneChanges: [change])
+                }
+            case .deleteRecord(let id): deletions.append(id)
+            @unknown default: break
+            }
+        }
+        guard !saves.isEmpty || !deletions.isEmpty else { return nil }
+        return CKSyncEngine.RecordZoneChangeBatch(recordsToSave: saves, recordIDsToDelete: deletions, atomicByZone: false)
+    }
+
+    // MARK: Records
+
+    private enum RecordType {
+        static let item = "Item", alert = "Alert"
+    }
+
+    private func schedule(_ records: [SyncRecord]) {
+        engine?.state.add(pendingRecordZoneChanges: records.map { record in
+            let id = CKRecord.ID(recordName: record.name, zoneID: zoneID)
+            return record.payload == nil ? .deleteRecord(id) : .saveRecord(id)
+        })
+    }
+
+    private func cloudRecord(_ value: SyncRecord, id: CKRecord.ID) -> CKRecord {
+        let isAlert = value.kind == .event
+            && value.payload.flatMap { try? JSONDecoder().decode(Event.self, from: $0) }?.topic == .sos
+        let record = memory.fields[value.name].flatMap(Self.unarchive)
+            ?? CKRecord(recordType: isAlert ? RecordType.alert : RecordType.item, recordID: id)
+        record["kind"] = value.kind.rawValue
+        record["changedAt"] = value.updatedAt
+        // Encrypted on the device: only the family can read it.
+        record.encryptedValues["payload"] = value.payload
+        return record
+    }
+
+    private func value(of record: CKRecord) -> SyncRecord? {
+        guard let kind = (record["kind"] as? String).flatMap(RecordKind.init), let changedAt = record["changedAt"] as? Date,
+              let payload = record.encryptedValues["payload"] as? Data else { return nil }
+        let prefix = kind.rawValue + "."
+        guard record.recordID.recordName.hasPrefix(prefix) else { return nil }
+        // Rules only count when the owner of the zone, the parent, wrote them.
+        let parent = role == .child ? record.recordID.zoneID.ownerName : CKCurrentUserDefaultName
+        if kind.owner == .parent, let author = record.lastModifiedUserRecordID?.recordName, author != parent {
+            log.error("Ignored \(kind.rawValue) not written by the parent")
+            return nil
+        }
+        return SyncRecord(id: String(record.recordID.recordName.dropFirst(prefix.count)), kind: kind, updatedAt: changedAt, payload: payload)
+    }
+
+    private func received(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
+        var incoming: [SyncRecord] = []
+        for change in changes.modifications {
+            let record = change.record
+            memory.fields[record.recordID.recordName] = Self.archive(record)
+            guard let server = value(of: record) else { continue }
+            if let waiting = memory.outbox.pending[server.name] {
+                guard ConflictResolver.winner(local: waiting, server: server) == server else { continue }
+                memory.outbox.drop(name: server.name)
+            }
+            incoming.append(server)
+        }
+        for deletion in changes.deletions {
+            let name = deletion.recordID.recordName
+            memory.fields[name] = nil
+            memory.outbox.drop(name: name)
+            let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
+            if parts.count == 2, let kind = RecordKind(rawValue: parts[0]) {
+                incoming.append(.deletion(of: kind, id: parts[1], at: .distantFuture))
+            }
+        }
+        save()
+        if !incoming.isEmpty { onEvent?(.received(incoming)) }
+    }
+
+    private func confirm(_ sent: CKSyncEngine.Event.SentRecordZoneChanges) {
+        var retry: [SyncRecord] = [], incoming: [SyncRecord] = []
+        for record in sent.savedRecords {
+            let name = record.recordID.recordName
+            memory.fields[name] = Self.archive(record)
+            if let saved = value(of: record) { memory.outbox.markSent(saved) }
+            if let newer = memory.outbox.pending[name] { retry.append(newer) }
+        }
+        for id in sent.deletedRecordIDs {
+            memory.fields[id.recordName] = nil
+            memory.outbox.drop(name: id.recordName)
+        }
+        for failure in sent.failedRecordSaves {
+            let name = failure.record.recordID.recordName
+            guard let waiting = memory.outbox.pending[name] else { continue }
+            switch failure.error.code {
+            case .serverRecordChanged:
+                guard let current = failure.error.serverRecord else { continue }
+                memory.fields[name] = Self.archive(current)
+                if let server = value(of: current), ConflictResolver.winner(local: waiting, server: server) == server {
+                    memory.outbox.drop(name: name)
+                    incoming.append(server)
+                } else {
+                    retry.append(waiting)
+                }
+            case .zoneNotFound where role == .parent:
+                engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
+                memory.fields[name] = nil
+                retry.append(waiting)
+            case .unknownItem:
+                memory.fields[name] = nil
+                retry.append(waiting)
+            case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited, .notAuthenticated, .operationCancelled:
+                // The engine tries these again by itself.
+                break
+            default:
+                log.error("Could not save \(name): \(failure.error)")
+                report(failure.error)
+            }
+        }
+        save()
+        schedule(retry)
+        if !incoming.isEmpty { onEvent?(.received(incoming)) }
+    }
+
+    private func report(_ error: any Error) {
+        switch (error as? CKError)?.code {
+        case .networkFailure, .networkUnavailable: onEvent?(.status(.offline))
+        case .notAuthenticated: onEvent?(.status(.noAccount))
+        default: onEvent?(.status(.failed(error.localizedDescription)))
+        }
+    }
+
+    private func save() {
+        do { try store.save(memory, to: Self.file) } catch { log.error("Could not save the sync state: \(error)") }
+    }
+
+    private static func archive(_ record: CKRecord) -> Data {
+        let coder = NSKeyedArchiver(requiringSecureCoding: true)
+        record.encodeSystemFields(with: coder)
+        return coder.encodedData
+    }
+
+    private static func unarchive(_ data: Data) -> CKRecord? {
+        guard let coder = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
+        coder.requiresSecureCoding = true
+        return CKRecord(coder: coder)
+    }
+}

@@ -1,0 +1,734 @@
+import CloudKit
+import KidGuardCore
+import SwiftUI
+import WidgetKit
+
+/// The state of the app and every action the interface can take.
+@MainActor @Observable
+final class AppModel {
+    enum Stage: Equatable {
+        case welcome, parent
+        /// The child's device: invited, waiting for a parent to confirm it, or fully set up.
+        case joining, awaitingParent, childSetup, child
+    }
+
+    struct Session: Codable, Equatable {
+        var role: Role?
+        var childID: String?
+        var deviceID = UUID().uuidString
+        var setupDone = false
+    }
+
+    enum Celebration: Equatable { case missionApproved(String, Int), timeGranted(Int), declined(String) }
+
+    let preferences = Preferences.shared
+    private(set) var vault: PINVault
+    @ObservationIgnored let calendar: Calendar = {
+        var calendar = Calendar.current
+        calendar.locale = .current
+        return calendar
+    }()
+    @ObservationIgnored let location = LocationService()
+
+    private(set) var family = FamilyState()
+    private(set) var session = Session()
+    private(set) var isDemo = false
+    private(set) var syncStatus = SyncStatus.idle
+    private(set) var lastSync: Date?
+    private(set) var celebration: Celebration?
+    private(set) var locationAsked: [String: Date] = [:]
+    /// Moves every few seconds so that remaining time and "updated ago" stay true on screen.
+    private var tick = Date()
+
+    @ObservationIgnored private var demoStart = Date()
+    @ObservationIgnored private var demoOpening = Date()
+    @ObservationIgnored private var sync: (any SyncService)?
+    @ObservationIgnored private(set) var enforcer: any Enforcer = DemoEnforcer()
+    @ObservationIgnored private var tracker = GeofenceTracker()
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var celebrationTask: Task<Void, Never>?
+    @ObservationIgnored private let makeEnforcer: @MainActor () -> any Enforcer
+    @ObservationIgnored private var warnedDevices: Set<String> = []
+    @ObservationIgnored private var lastHeartbeat = Date.distantPast
+    @ObservationIgnored private var lastSnapshot: WidgetSnapshot?
+    @ObservationIgnored private let store = SharedContainer.store
+
+    private enum File { static let family = "family", session = "session", tracker = "geofences" }
+
+    init(makeEnforcer: @escaping @MainActor () -> any Enforcer) {
+        self.makeEnforcer = makeEnforcer
+        vault = PINVault(isVolatile: LaunchOptions.uiTesting)
+        if LaunchOptions.demo {
+            enterDemo()
+            if let child = LaunchOptions.value("-child") { viewDemo(as: child) }
+        } else if !LaunchOptions.uiTesting {
+            restore()
+        }
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                self?.pulse()
+            }
+        }
+    }
+
+    // MARK: Questions
+
+    var now: Date {
+        _ = tick
+        return clock
+    }
+    private var clock: Date { isDemo ? demoOpening.addingTimeInterval(Date().timeIntervalSince(demoStart)) : Date() }
+
+    var stage: Stage {
+        switch session.role {
+        case nil: return .welcome
+        case .parent: return .parent
+        case .child:
+            guard let id = session.childID, family.children[id] != nil else { return .joining }
+            if isDemo { return .child }
+            if !family.family.approvedDevices.contains(session.deviceID) { return .awaitingParent }
+            return session.setupDone ? .child : .childSetup
+        }
+    }
+
+    var children: [ChildProfile] { family.sortedChildren }
+    var currentChild: ChildProfile? { session.childID.flatMap { family.children[$0] } }
+    var hasPIN: Bool { vault.record != nil }
+    /// CloudKit and Family Controls need a build signed with the app's entitlements.
+    var canUseRealServices: Bool { SharedContainer.isSigned }
+
+    func status(of child: ChildProfile) -> RuleStatus {
+        family.status(of: child.id, now: now, calendar: calendar)
+            ?? RuleEngine(calendar: calendar).status(rules: child.rules, used: 0, usedByGroup: [:], grants: [], redeemed: 0, now: now)
+    }
+
+    func lastReading(of childID: String) -> Reading? { family.readings(of: childID).last }
+
+    func place(at coordinate: Coordinate) -> Place? {
+        family.sortedPlaces.filter { $0.coordinate.distance(to: coordinate) <= $0.radius }
+            .min { $0.coordinate.distance(to: coordinate) < $1.coordinate.distance(to: coordinate) }
+    }
+
+    func todaysReadings(of childID: String) -> [Reading] {
+        let start = calendar.startOfDay(for: now)
+        return family.readings(of: childID).filter { $0.date >= start }
+    }
+
+    func state(of request: TimeRequest) -> RequestState { RequestState.of(request, answer: family.answers[request.id], now: now) }
+
+    var pendingRequests: [TimeRequest] { family.pendingRequests(now: now) }
+
+    var waitingMissions: [Mission] { children.flatMap { family.missions(of: $0.id) }.filter { family.state(of: $0) == .waiting } }
+
+    // MARK: Sessions
+
+    private func restore() {
+        session = store.load(Session.self, from: File.session) ?? Session()
+        family = store.load(FamilyState.self, from: File.family) ?? FamilyState()
+        family.setPINDigest(vault.record)
+        tracker = store.load(GeofenceTracker.self, from: File.tracker) ?? GeofenceTracker()
+        guard let role = session.role, canUseRealServices else { return }
+        connect(as: role)
+        if stage == .child { startChildServices() }
+    }
+
+    private func connect(as role: Role) {
+        let service = CloudKitSyncService(role: role, store: store)
+        sync = service
+        service.onEvent = { [weak self] in self?.handle($0) }
+        Task { await service.start() }
+    }
+
+    func becomeParent(pin: String) async {
+        let record = await Task.detached { PINRecord(secret: pin) }.value
+        session.role = .parent
+        connect(as: .parent)
+        updateFamily { $0.pin = record }
+        saveSession()
+    }
+
+    func enterDemo() {
+        leaveRealServices()
+        isDemo = true
+        demoStart = Date()
+        demoOpening = DemoFamily.openingMoment(demoStart, calendar: calendar)
+        family = DemoFamily.make(now: demoOpening, calendar: calendar, language: preferences.language)
+        vault = PINVault(isVolatile: true)
+        vault.record = family.family.pin
+        session = Session(role: .parent)
+        lastSync = demoOpening
+        syncStatus = .idle
+        enforcer = DemoEnforcer()
+        let service = DemoSyncService(calendar: calendar) { [weak self] in self?.clock ?? Date() }
+        service.onEvent = { [weak self] in self?.handle($0) }
+        sync = service
+        Task { await service.start() }
+        tick = Date()
+    }
+
+    /// Nil shows the parent's side.
+    func viewDemo(as childID: String?) {
+        guard isDemo else { return }
+        session.role = childID == nil ? .parent : .child
+        session.childID = childID
+        (sync as? DemoSyncService)?.viewer = childID == nil ? .parent : .child
+        celebration = nil
+    }
+
+    func leaveDemo() {
+        sync?.stop()
+        sync = nil
+        isDemo = false
+        vault = PINVault(isVolatile: LaunchOptions.uiTesting)
+        session = Session()
+        family = FamilyState()
+        lastSync = nil
+        lastSnapshot = nil
+        if !LaunchOptions.uiTesting, !LaunchOptions.demo { restore() }
+    }
+
+    private func leaveRealServices() {
+        sync?.stop()
+        sync = nil
+        location.stop()
+    }
+
+    func languageChanged() {
+        if isDemo { receive(DemoFamily.translated(family, to: preferences.language, now: clock)) }
+        lastSnapshot = nil
+        writeSnapshot()
+    }
+
+    /// Forgets everything on this device and goes back to the first screen.
+    func resetDevice(eraseCloud: Bool) async throws {
+        if let cloud = sync as? CloudKitSyncService {
+            if eraseCloud {
+                try await cloud.eraseEverything()
+            } else {
+                if session.role == .child { remove([(.device, session.deviceID), (.appList, session.deviceID)]) ; await cloud.refresh(); await cloud.leave() }
+                cloud.forget()
+            }
+        }
+        enforcer.stop()
+        location.stop()
+        sync = nil
+        vault.erase()
+        [File.family, File.session, File.tracker, WidgetSnapshot.file].forEach(store.remove)
+        session = Session()
+        family = FamilyState()
+        lastSync = nil
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    // MARK: Changes
+
+    private func commit<T: Syncable>(_ values: [T]) {
+        let records = values.compactMap { value -> SyncRecord? in
+            var value = value
+            // Two changes in the same instant must still be ordered.
+            value.updatedAt = max(clock, value.updatedAt)
+            return try? SyncRecord(value)
+        }
+        let accepted = records.filter { family.apply($0) }
+        sync?.send(accepted)
+        changed()
+    }
+
+    private func commit<T: Syncable>(_ value: T) { commit([value]) }
+
+    private func remove(_ items: [(RecordKind, String)]) {
+        guard !items.isEmpty else { return }
+        let records = items.map { SyncRecord.deletion(of: $0.0, id: $0.1, at: .distantFuture) }
+        records.forEach { family.apply($0) }
+        sync?.send(records)
+        changed()
+    }
+
+    private func changed() {
+        if !isDemo {
+            var copy = family
+            if session.role == .child { vault.record = family.family.pin }
+            copy.setPINDigest(nil)
+            try? store.save(copy, to: File.family)
+        }
+        if stage == .child || stage == .childSetup { applyRules() }
+        writeSnapshot()
+    }
+
+    private func saveSession() { if !isDemo { try? store.save(session, to: File.session) } }
+
+    func update(_ child: ChildProfile, _ edit: (inout ChildProfile) -> Void) {
+        guard var current = family.children[child.id] else { return }
+        edit(&current)
+        guard current != family.children[child.id] else { return }
+        commit(stamped(current))
+    }
+
+    private func stamped<T: Syncable>(_ value: T) -> T {
+        var value = value
+        value.updatedAt = clock
+        return value
+    }
+
+    func updateFamily(_ edit: (inout FamilySettings) -> Void) {
+        var settings = family.family
+        edit(&settings)
+        if settings.pin != family.family.pin { vault.record = settings.pin }
+        commit(stamped(settings))
+    }
+
+    func addChild(name: String, age: Int, style: ChildProfile.Style, tint: Tint) -> ChildProfile {
+        let rules = RuleSet(
+            dailyLimits: Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, style == .child ? 90 : 150) }),
+            schedules: [Schedule(kind: .bedtime, days: Set(Weekday.allCases), start: style == .child ? TimeOfDay(21, 30) : TimeOfDay(23), end: TimeOfDay(7, 30))],
+            groups: [
+                AppGroup(name: t("group.games"), symbol: "gamecontroller.fill", tint: .orange),
+                AppGroup(name: t("group.social"), symbol: "bubble.left.and.bubble.right.fill", tint: .blue),
+                AppGroup(name: t("group.study"), symbol: "book.fill", tint: .green, policy: .alwaysAllowed)
+            ])
+        let child = ChildProfile(name: name, age: age, style: style, tint: tint, rules: rules, updatedAt: clock)
+        commit(child)
+        return child
+    }
+
+    func removeChild(_ child: ChildProfile) {
+        let devices = family.devices(of: child.id).map(\.id)
+        endAccess(of: devices)
+        remove(family.records(ofChild: child.id))
+        if !devices.isEmpty { updateFamily { $0.approvedDevices.subtract(devices) } }
+    }
+
+    func pause(_ child: ChildProfile, minutes: Int?) {
+        Feedback.play(.lock)
+        update(child) { $0.rules.pause = Pause(since: self.clock, until: minutes.map { self.clock.addingTimeInterval(Double($0) * 60) }) }
+    }
+
+    func resume(_ child: ChildProfile) {
+        Feedback.play(.success)
+        update(child) { $0.rules.pause = nil }
+    }
+
+    func give(_ minutes: Int, to childID: String, group: String? = nil) {
+        commit(Grant(childID: childID, day: DayKey(clock, calendar: calendar), minutes: minutes, groupID: group, createdAt: clock))
+    }
+
+    func answer(_ request: TimeRequest, minutes: Int?, message: String = "") {
+        guard state(of: request) == .pending else { return }
+        Feedback.play(minutes == nil ? .tap : .success)
+        commit(Answer(requestID: request.id, approvedMinutes: minutes, message: message, updatedAt: clock))
+        if let minutes { give(minutes, to: request.childID, group: request.groupID) }
+    }
+
+    func save(_ place: Place) { commit(stamped(place)) }
+    func delete(_ place: Place) { remove([(.place, place.id)]) }
+
+    func save(_ mission: Mission) { commit(stamped(mission)) }
+    func delete(_ mission: Mission) { remove([(.mission, mission.id)] + (family.reports[mission.id] == nil ? [] : [(.missionReport, mission.id)])) }
+
+    func addMission(childID: String, title: String, symbol: String, minutes: Int) {
+        commit(Mission(childID: childID, title: title, symbol: symbol, minutes: minutes, createdAt: clock))
+    }
+
+    func decide(_ mission: Mission, approve: Bool) {
+        var decided = mission
+        decided.verdict = approve ? .approved : .returned
+        decided.decidedAt = clock
+        commit(stamped(decided))
+        if approve { celebrate(.missionApproved(mission.title, mission.minutes)) }
+    }
+
+    func askLocation(of childID: String) {
+        Feedback.play(.tap)
+        locationAsked[childID] = clock
+        commit(LocationAsk(childID: childID, updatedAt: clock))
+    }
+
+    func isLocating(_ childID: String) -> Bool {
+        guard let asked = locationAsked[childID], now.timeIntervalSince(asked) < 60 else { return false }
+        return (lastReading(of: childID)?.date ?? .distantPast) < asked
+    }
+
+    func eraseLocationHistory() {
+        let moment = clock
+        updateFamily { $0.historyErasedAt = moment }
+        prune()
+    }
+
+    func setRetention(_ retention: Retention) {
+        updateFamily { $0.retention = retention }
+        prune()
+    }
+
+    private func prune() {
+        guard session.role != nil else { return }
+        // In the demo nothing is really stored, but the button must do what it says.
+        remove(family.expired(now: clock, calendar: calendar))
+    }
+
+    // MARK: Pairing
+
+    func invitation(code: String) async throws -> URL {
+        guard let cloud = sync as? CloudKitSyncService else { throw CKError(.notAuthenticated) }
+        let digest = await Task.detached { PINRecord(secret: code) }.value
+        updateFamily { $0.pairingCode = digest }
+        return try await cloud.makeInvitation(title: "KidGuard")
+    }
+
+    func confirm(_ device: Device) {
+        (sync as? CloudKitSyncService)?.willKeep(device: device.id)
+        updateFamily {
+            $0.approvedDevices.insert(device.id)
+            $0.pairingCode = nil
+        }
+        Feedback.play(.success)
+    }
+
+    private func endAccess(of devices: [String]) {
+        (sync as? CloudKitSyncService)?.willRemove(devices: devices, keeping: family.devices.keys.filter { !devices.contains($0) })
+    }
+
+    func unpair(_ device: Device) {
+        endAccess(of: [device.id])
+        remove([(.device, device.id)] + (family.appLists[device.id] == nil ? [] : [(.appList, device.id)]))
+        updateFamily { $0.approvedDevices.remove(device.id) }
+    }
+
+    func join(_ link: URL) async throws {
+        let service = beginJoining()
+        try await service.accept(link)
+    }
+
+    func join(_ metadata: CKShare.Metadata) {
+        guard canUseRealServices, !isDemo, session.role != .parent, stage != .child else { return }
+        let service = beginJoining()
+        Task {
+            do { try await service.accept(metadata) } catch { syncStatus = .failed(error.localizedDescription) }
+        }
+    }
+
+    private func beginJoining() -> CloudKitSyncService {
+        sync?.stop()
+        let service = CloudKitSyncService(role: .child, store: store)
+        service.onEvent = { [weak self] in self?.handle($0) }
+        sync = service
+        session.role = .child
+        saveSession()
+        return service
+    }
+
+    func cancelJoining() {
+        (sync as? CloudKitSyncService)?.forget()
+        sync = nil
+        session = Session()
+        family = FamilyState()
+        saveSession()
+    }
+
+    func startJoining() {
+        session.role = .child
+        saveSession()
+    }
+
+    /// Checks the code on the parent's screen and presents this device to the family.
+    func identify(as childID: String, code: String, deviceName: String) async -> Bool {
+        guard let expected = family.family.pairingCode,
+              await Task.detached(operation: { expected.matches(code) }).value else { return false }
+        session.childID = childID
+        saveSession()
+        commit(Device(id: session.deviceID, childID: childID, name: deviceName, model: DeviceInfo.model, battery: DeviceInfo.battery,
+                      protection: .needsPermission, pairedAt: clock, updatedAt: clock))
+        return true
+    }
+
+    func finishChildSetup() {
+        session.setupDone = true
+        saveSession()
+        startChildServices()
+        log(.paired, DeviceInfo.name)
+    }
+
+    // MARK: The child's device
+
+    func prepareEnforcer() {
+        guard !isDemo, enforcer is DemoEnforcer else { return }
+        let enforcer = makeEnforcer()
+        self.enforcer = enforcer
+        enforcer.onUsage = { [weak self] total, groups in self?.recordUsage(total, groups) }
+        enforcer.onEvent = { [weak self] topic, subject in self?.log(topic, subject) }
+        enforcer.onProtectionChange = { [weak self] in self?.heartbeat(force: true) }
+    }
+
+    private func startChildServices() {
+        prepareEnforcer()
+        location.onReading = { [weak self] in self?.record($0, accuracy: $1, at: $2) }
+        location.onAuthorizationChange = { [weak self] in
+            guard let self else { return }
+            self.location.start(places: self.family.sortedPlaces)
+            self.heartbeat(force: true)
+        }
+        location.start(places: family.sortedPlaces)
+        applyRules()
+        collectFromExtensions()
+        heartbeat(force: true)
+    }
+
+    private func applyRules() {
+        guard !isDemo, let child = currentChild, family.family.approvedDevices.contains(session.deviceID) else { return }
+        enforcer.apply(EnforcementInput(child: child, deviceID: session.deviceID, state: family, now: clock, calendar: calendar))
+        location.start(places: family.sortedPlaces)
+    }
+
+    private func recordUsage(_ total: Int, _ groups: [String: Int]) {
+        guard let childID = session.childID else { return }
+        let usage = Usage(childID: childID, deviceID: session.deviceID, day: DayKey(clock, calendar: calendar), total: total, byGroup: groups, updatedAt: clock)
+        if let known = family.usage[usage.id], known.total == total, known.byGroup == groups { return }
+        commit(usage)
+    }
+
+    private func record(_ point: Coordinate, accuracy: Double, at date: Date) {
+        guard let childID = session.childID, stage == .child else { return }
+        // Visits can arrive late; anything from before the last reading only fills in the route.
+        let isLatest = date >= (lastReading(of: childID)?.date ?? .distantPast)
+        var reading = Reading(childID: childID, coordinate: point, accuracy: accuracy, date: date)
+        reading.updatedAt = date
+        if let record = try? SyncRecord(reading), family.apply(record) { sync?.send([record]) }
+        if isLatest {
+            for crossing in tracker.update(coordinate: point, accuracy: accuracy, places: family.sortedPlaces) {
+                guard let place = family.places[crossing.placeID] else { continue }
+                log(crossing.entered ? .arrived : .left, place.name, at: point)
+            }
+            try? store.save(tracker, to: File.tracker)
+        }
+        prune()
+        changed()
+        heartbeat(force: false)
+    }
+
+    private func log(_ topic: Event.Topic, _ subject: String = "", at point: Coordinate? = nil) {
+        guard let childID = session.childID else { return }
+        commit(Event(childID: childID, topic: topic, subject: subject, coordinate: point, date: clock))
+    }
+
+    /// Tells the parents this device is still protected.
+    private func heartbeat(force: Bool) {
+        guard !isDemo, stage == .child, var device = family.devices[session.deviceID] else { return }
+        guard force || Date().timeIntervalSince(lastHeartbeat) >= ProtectionMonitor.heartbeat else { return }
+        lastHeartbeat = Date()
+        device.battery = DeviceInfo.battery
+        device.protection = enforcer.protection
+        commit(stamped(device))
+        let apps = enforcer.installedApps
+        if !apps.isEmpty, family.appLists[device.id]?.apps != apps {
+            commit(AppList(deviceID: device.id, childID: device.childID, apps: apps, updatedAt: clock))
+        }
+    }
+
+    /// Screen Time extensions cannot reach iCloud, so they leave notes for the app to pick up.
+    func collectFromExtensions() {
+        guard !isDemo, stage == .child else { return }
+        let records = SharedContainer.collect().filter { family.apply($0) }
+        guard !records.isEmpty else { return }
+        sync?.send(records)
+        changed()
+    }
+
+    func requestTime(group: String?, reason: String) {
+        guard let childID = session.childID else { return }
+        Feedback.play(.success)
+        commit(TimeRequest(childID: childID, groupID: group, reason: reason, createdAt: clock))
+    }
+
+    func report(_ mission: Mission) {
+        Feedback.play(.success)
+        commit(MissionReport(missionID: mission.id, updatedAt: clock))
+        log(.missionDone, mission.title)
+        (sync as? DemoSyncService)?.approveSoon(mission)
+    }
+
+    func redeem(_ minutes: Int) {
+        guard let childID = session.childID, minutes > 0, minutes <= family.balance(of: childID) else { return }
+        commit(Redemption(childID: childID, day: DayKey(clock, calendar: calendar), minutes: minutes, updatedAt: clock))
+        celebrate(.timeGranted(minutes))
+    }
+
+    func checkIn() {
+        Feedback.play(.success)
+        shareMoment(.checkIn)
+    }
+
+    func sendSOS() {
+        Feedback.play(.warning)
+        shareMoment(.sos)
+    }
+
+    private func shareMoment(_ topic: Event.Topic) {
+        let point = session.childID.flatMap { lastReading(of: $0)?.coordinate }
+        log(topic, point.flatMap { place(at: $0)?.name } ?? "", at: point)
+        // The alert goes out at once with the last known position; a precise one follows.
+        if !isDemo { location.requestPreciseReading() }
+        Task { await sync?.refresh() }
+    }
+
+    // MARK: Arriving changes
+
+    func refresh() async {
+        collectFromExtensions()
+        await sync?.refresh()
+        tick = Date()
+    }
+
+    private func handle(_ event: SyncEvent) {
+        switch event {
+        case .received(let records): receive(records)
+        case .status(let status): syncStatus = status
+        case .finished(let date):
+            lastSync = date
+            syncStatus = .idle
+        }
+    }
+
+    private func receive(_ records: [SyncRecord]) {
+        let isFirstSync = !isDemo && family.children.isEmpty
+        var fresh: [SyncRecord] = []
+        withAnimation(Theme.Motion.smooth) {
+            fresh = records.filter { family.apply($0) }
+        }
+        guard !fresh.isEmpty else { return }
+        for record in fresh where !isFirstSync {
+            guard let payload = record.payload else { continue }
+            session.role == .parent ? tellParent(record.kind, payload) : tellChild(record.kind, payload)
+        }
+        if session.role == .parent, fresh.contains(where: { $0.kind == .familySettings }) { vault.record = family.family.pin }
+        // A parent removed this device, or the whole child.
+        if session.role == .child, !isDemo, session.setupDone, !family.family.approvedDevices.contains(session.deviceID) {
+            enforcer.stop()
+            Task {
+                await (sync as? CloudKitSyncService)?.leave()
+                try? await resetDevice(eraseCloud: false)
+            }
+            return
+        }
+        changed()
+        if session.role == .parent { prune() }
+    }
+
+    private func decode<T: Syncable>(_ type: T.Type, _ data: Data) -> T? { try? JSONDecoder().decode(type, from: data) }
+
+    private func tellParent(_ kind: RecordKind, _ payload: Data) {
+        guard !isDemo else { return }
+        func name(_ id: String) -> String { family.children[id]?.name ?? "" }
+        let recent = clock.addingTimeInterval(-3600)
+        switch kind {
+        case .request:
+            guard preferences.allows(.requests), let item = decode(TimeRequest.self, payload), item.createdAt > recent else { return }
+            let group = item.groupID.flatMap { id in family.children[item.childID]?.rules.groups.first { $0.id == id }?.name }
+            Notifier.shared.post(id: item.id, title: group.map { t("notify.request.group", name(item.childID), $0) } ?? t("notify.request.time", name(item.childID)), body: item.reason)
+        case .event:
+            guard let item = decode(Event.self, payload), item.date > recent, allows(item) else { return }
+            Notifier.shared.post(id: item.id, title: name(item.childID), body: EventText.describe(item), isUrgent: item.topic == .sos)
+        default: break
+        }
+    }
+
+    private func allows(_ event: Event) -> Bool {
+        switch event.topic {
+        case .sos: return true
+        case .checkIn: return preferences.allows(.places)
+        case .arrived, .left:
+            // The place may have been renamed or removed since; then its own switches no longer apply.
+            let place = family.places.values.first { $0.name == event.subject }
+            return preferences.allows(.places) && (event.topic == .arrived ? place?.notifiesArrival : place?.notifiesDeparture) ?? true
+        case .missionDone: return preferences.allows(.missions)
+        case .limitReached, .groupLimitReached, .scheduleStarted: return preferences.allows(.limits)
+        case .protectionStopped, .paired: return preferences.allows(.protection)
+        }
+    }
+
+    private func tellChild(_ kind: RecordKind, _ payload: Data) {
+        guard let childID = session.childID else { return }
+        switch kind {
+        case .answer:
+            guard let answer = decode(Answer.self, payload), family.requests[answer.id]?.childID == childID else { return }
+            if let minutes = answer.approvedMinutes {
+                celebrate(.timeGranted(minutes))
+                notifyChild(answer.id, t("notify.approved", minutes))
+            } else {
+                celebrate(.declined(answer.message))
+                notifyChild(answer.id, answer.message.isEmpty ? t("notify.declined") : answer.message)
+            }
+        case .mission:
+            guard let mission = decode(Mission.self, payload), mission.childID == childID else { return }
+            if mission.verdict == .approved, mission.decidedAt.map({ clock.timeIntervalSince($0) < 3600 }) ?? false {
+                celebrate(.missionApproved(mission.title, mission.minutes))
+                notifyChild(mission.id, t("notify.mission", mission.title, mission.minutes))
+            }
+        case .locationAsk:
+            guard !isDemo, let ask = decode(LocationAsk.self, payload), ask.id == childID, clock.timeIntervalSince(ask.updatedAt) < 600 else { return }
+            location.requestPreciseReading()
+        default: break
+        }
+    }
+
+    private func notifyChild(_ id: String, _ text: String) {
+        guard !isDemo else { return }
+        Notifier.shared.post(id: id, title: "KidGuard", body: text)
+    }
+
+    private func celebrate(_ value: Celebration) {
+        celebrationTask?.cancel()
+        if case .declined = value { Feedback.play(.warning) } else { Feedback.play(.celebrate) }
+        withAnimation(Theme.Motion.spring) { celebration = value }
+        celebrationTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(Theme.Motion.smooth) { self?.celebration = nil }
+        }
+    }
+
+    func dismissCelebration() {
+        celebrationTask?.cancel()
+        withAnimation(Theme.Motion.quick) { celebration = nil }
+    }
+
+    // MARK: Time passing
+
+    private func pulse() {
+        tick = Date()
+        guard !isDemo else { return }
+        if stage == .child {
+            applyRules()
+            heartbeat(force: false)
+        } else if stage == .parent {
+            watchProtection()
+        }
+        writeSnapshot()
+    }
+
+    /// A device that went silent cannot report it itself, so the parent's side notices.
+    private func watchProtection() {
+        for device in family.devices.values where family.family.approvedDevices.contains(device.id) {
+            if ProtectionMonitor.state(of: device, now: clock) == .interrupted {
+                guard warnedDevices.insert(device.id).inserted, preferences.allows(.protection) else { continue }
+                Notifier.shared.post(id: "protection-\(device.id)", title: t("notify.protection.title"), body: t("notify.protection.body", device.name))
+            } else {
+                warnedDevices.remove(device.id)
+            }
+        }
+    }
+
+    private func writeSnapshot() {
+        // Sample data never reaches the Home Screen, where nothing would mark it as such.
+        guard !isDemo, SharedContainer.isSigned else { return }
+        let shown = session.role == .child ? currentChild.map { [$0] } ?? [] : children
+        let items = shown.map { child -> WidgetSnapshot.Child in
+            let status = status(of: child)
+            return .init(id: child.id, name: child.name, tint: child.tint, remaining: status.remaining, progress: status.progress, isBlocked: status.isBlocked)
+        }
+        guard items != lastSnapshot?.children else { return }
+        let snapshot = WidgetSnapshot(children: items, updatedAt: clock)
+        lastSnapshot = snapshot
+        try? store.save(snapshot, to: WidgetSnapshot.file)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
