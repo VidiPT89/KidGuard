@@ -35,7 +35,14 @@ final class AppModel {
     private(set) var family = FamilyState()
     private(set) var session = Session()
     private(set) var isDemo = false
-    private(set) var syncStatus = SyncStatus.idle
+    private(set) var syncStatus = SyncStatus.idle {
+        // A sync in progress says nothing about the network; the last one that finished does.
+        didSet { if syncStatus != .syncing { canReachFamily = syncStatus == .idle } }
+    }
+    /// A parent turned down this device's request to join; the code screen says so.
+    var wasRefused = false
+    /// Whether what the child sends now can leave the device; otherwise it waits for the network.
+    private(set) var canReachFamily = true
     private(set) var lastSync: Date?
     private(set) var celebration: Celebration?
     private(set) var locationAsked: [String: Date] = [:]
@@ -67,6 +74,7 @@ final class AppModel {
         } else if !LaunchOptions.uiTesting {
             restore()
         }
+        Notifier.shared.onAnswer = { [weak self] id, minutes in await self?.answer(requestID: id, minutes: minutes) }
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
@@ -92,8 +100,10 @@ final class AppModel {
         case .child:
             guard let id = session.childID, family.children[id] != nil else { return .joining }
             if isDemo { return .child }
-            if !family.family.approvedDevices.contains(session.deviceID) { return .awaitingParent }
-            return session.setupDone ? .child : .childSetup
+            // Once set up, only removing the device ends protection: a stale copy of the family's settings
+            // that misses the approval must not switch it off.
+            if session.setupDone { return .child }
+            return family.family.approvedDevices.contains(session.deviceID) ? .childSetup : .awaitingParent
         }
     }
 
@@ -161,6 +171,7 @@ final class AppModel {
         let service = CloudKitSyncService(role: role, isGuest: isGuest, store: store)
         sync = service
         service.onEvent = { [weak self] in self?.handle($0) }
+        service.copy = { [weak self] kind, id in self?.family.record(kind, id: id) }
         Task { await service.start() }
     }
 
@@ -221,6 +232,7 @@ final class AppModel {
     }
 
     func languageChanged() {
+        Notifier.shared.registerActions()
         if isDemo { receive(DemoFamily.translated(family, to: preferences.language, now: clock)) }
         lastSnapshot = nil
         writeSnapshot()
@@ -286,15 +298,18 @@ final class AppModel {
     private func saveSession() { if !isDemo { try? store.save(session, to: File.session) } }
 
     func update(_ child: ChildProfile, _ edit: (inout ChildProfile) -> Void) {
-        guard var current = family.children[child.id] else { return }
+        guard let stored = family.children[child.id] else { return }
+        var current = stored
         edit(&current)
-        guard current != family.children[child.id] else { return }
-        commit(stamped(current))
+        guard current != stored else { return }
+        commit(stamped(current, after: stored.updatedAt))
     }
 
-    private func stamped<T: Syncable>(_ value: T) -> T {
+    /// Stamped now, or just after the copy it replaces when that one carries a later time (another device's clock
+    /// running ahead), so the change is never taken for an older one and dropped.
+    private func stamped<T: Syncable>(_ value: T, after previous: Date? = nil) -> T {
         var value = value
-        value.updatedAt = clock
+        value.updatedAt = max(clock, (previous ?? .distantPast).addingTimeInterval(0.001))
         return value
     }
 
@@ -302,7 +317,7 @@ final class AppModel {
         var settings = family.family
         edit(&settings)
         if settings.pin != family.family.pin { vault.record = settings.pin }
-        commit(stamped(settings))
+        commit(stamped(settings, after: family.family.updatedAt))
     }
 
     func addChild(name: String, age: Int, style: ChildProfile.Style, tint: Tint) -> ChildProfile {
@@ -346,6 +361,13 @@ final class AppModel {
         commit(Answer(requestID: request.id, approvedMinutes: minutes, message: message, updatedAt: clock))
         // Sharing the request's identifier, two parents who approve at once still give the time only once.
         if let minutes { give(minutes, to: request.childID, group: request.groupID, id: request.id) }
+    }
+
+    /// An answer given from the alert, perhaps with the app in the background: it is sent before the system suspends it again.
+    func answer(requestID: String, minutes: Int?) async {
+        guard stage == .parent, let request = family.requests[requestID] else { return }
+        answer(request, minutes: minutes)
+        await sync?.refresh()
     }
 
     func block(_ group: AppGroup, of child: ChildProfile, until date: Date?) {
@@ -480,6 +502,7 @@ final class AppModel {
     }
 
     func cancelJoining() {
+        wasRefused = false
         (sync as? CloudKitSyncService)?.forget()
         sync = nil
         session = Session()
@@ -707,8 +730,21 @@ final class AppModel {
             saveSession()
             Task { _ = await Notifier.shared.requestAuthorization() }
         }
-        // A parent removed this device, or the whole child.
-        if session.role == .child, !isDemo, session.setupDone, !family.family.approvedDevices.contains(session.deviceID) {
+        // A parent refused this device before it was set up: back to the code, with a word about why.
+        if session.role == .child, !isDemo, !session.setupDone, session.childID != nil, family.devices[session.deviceID] == nil,
+           fresh.contains(where: { $0.kind == .device && $0.id == session.deviceID && $0.payload == nil }) {
+            // The invitation may no longer let it in, so it starts again from a new one, as after Cancel.
+            // Later, so the sync service is not taken apart in the middle of its own delivery.
+            Task {
+                cancelJoining()
+                startJoining()
+                wasRefused = true
+            }
+            return
+        }
+        // A parent removed this device, or the whole child. Both take the device's own record away; an approval
+        // missing from an older copy of the settings does not.
+        if session.role == .child, !isDemo, session.setupDone, family.devices[session.deviceID] == nil || currentChild == nil {
             enforcer.stop()
             Task {
                 await (sync as? CloudKitSyncService)?.leave()
@@ -741,15 +777,26 @@ final class AppModel {
         case .request:
             guard preferences.allows(.requests), let item = decode(TimeRequest.self, payload), item.createdAt > recent else { return }
             if item.asksReview == true {
-                Notifier.shared.post(id: item.id, title: t("notify.review", name(item.childID)), body: item.reason)
+                Notifier.shared.post(id: item.id, title: t("notify.review", name(item.childID)), body: item.reason, opens: .requests, child: item.childID)
                 return
             }
             let group = item.groupID.flatMap { id in family.children[item.childID]?.rules.groups.first { $0.id == id }?.name }
-            Notifier.shared.post(id: item.id, title: group.map { t("notify.request.group", name(item.childID), $0) } ?? t("notify.request.time", name(item.childID)), body: item.reason)
+            Notifier.shared.post(id: item.id, title: group.map { t("notify.request.group", name(item.childID), $0) } ?? t("notify.request.time", name(item.childID)), body: item.reason, opens: .requests, child: item.childID,
+                                 answers: item.id)
         case .event:
             guard let item = decode(Event.self, payload), item.date > recent, allows(item) else { return }
-            Notifier.shared.post(id: item.id, title: name(item.childID), body: EventText.describe(item), isUrgent: item.topic == .sos)
+            Notifier.shared.post(id: item.id, title: name(item.childID), body: EventText.describe(item), isUrgent: item.topic == .sos, opens: screen(for: item.topic), child: item.childID)
         default: break
+        }
+    }
+
+    /// The screen a parent wants after tapping the alert about an event.
+    private func screen(for topic: Event.Topic) -> Destination {
+        switch topic {
+        case .sos, .checkIn, .arrived, .left: .map
+        case .missionDone: .missions
+        case .limitReached, .groupLimitReached, .scheduleStarted, .paired: .activity
+        case .protectionStopped: .home
         }
     }
 
@@ -837,7 +884,7 @@ final class AppModel {
         for device in family.devices.values where family.family.approvedDevices.contains(device.id) {
             if ProtectionMonitor.state(of: device, now: clock) == .interrupted {
                 guard warnedDevices.insert(device.id).inserted, preferences.allows(.protection) else { continue }
-                Notifier.shared.post(id: "protection-\(device.id)", title: t("notify.protection.title"), body: t("notify.protection.body", device.name))
+                Notifier.shared.post(id: "protection-\(device.id)", title: t("notify.protection.title"), body: t("notify.protection.body", device.name), opens: .home, child: device.childID)
             } else {
                 warnedDevices.remove(device.id)
             }

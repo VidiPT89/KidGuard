@@ -37,7 +37,7 @@ struct JoinView: View {
                             let clean = PairingCode.normalise(value)
                             if clean != value { code = clean }
                         }
-                    Button { identify() } label: { if isWorking { ProgressView() } else { Text(t("common.continue")) } }
+                    Button { model.wasRefused = false; identify() } label: { if isWorking { ProgressView() } else { Text(t("common.continue")) } }
                         .buttonStyle(PrimaryButton())
                         .disabled(isWorking || code.count != 6 || (model.isGuest ? cleanName.isEmpty : chosen == nil))
                 }
@@ -62,6 +62,7 @@ struct JoinView: View {
 
     private var message: String? {
         if let error { return error }
+        if model.wasRefused { return t("join.refused") }
         switch model.syncStatus {
         case .noAccount: return t("sync.noAccount")
         case .offline: return t("sync.offline")

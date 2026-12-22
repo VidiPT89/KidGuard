@@ -23,6 +23,9 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         var adults: Set<String>?
         /// Rules from accounts not trusted so far. They count from the moment the owner trusts their author.
         var held: [String: Held]?
+        /// The Apple Account this family was followed with. With another one signed in, nothing is sent or fetched,
+        /// and the rules already here keep working; signing back in picks up where it stopped.
+        var account: String?
     }
 
     private struct Held: Codable {
@@ -31,6 +34,8 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     }
 
     var onEvent: ((SyncEvent) -> Void)?
+    /// The owner's own copy of a record, to put back what another account deleted.
+    var copy: ((RecordKind, String) -> SyncRecord?)?
 
     private let role: Role
     /// An adult invited to somebody else's family.
@@ -67,6 +72,10 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         guard engine == nil, isOwner || memory.zoneOwner != nil else { return }
         do {
             guard try await container.accountStatus() == .available else { onEvent?(.status(.noAccount)); return }
+            if let current = try? await container.userRecordID().recordName {
+                if let known = memory.account, known != current { onEvent?(.status(.unavailable)); return }
+                if memory.account == nil { memory.account = current; save() }
+            }
         } catch {
             onEvent?(.status(.offline))
         }
@@ -89,6 +98,8 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
     }
 
     func refresh() async {
+        // iCloud is often not ready yet right after login; each refresh tries again.
+        if engine == nil { await start() }
         guard let engine else { return }
         onEvent?(.status(.syncing))
         do {
@@ -250,7 +261,14 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
             memory.engine = update.stateSerialization
             save()
         case .accountChange(let change):
-            if case .signIn = change.changeType { schedule(Array(memory.outbox.pending.values)) } else { onEvent?(.status(.noAccount)) }
+            switch change.changeType {
+            case .signIn: schedule(Array(memory.outbox.pending.values))
+            case .switchAccounts:
+                // The next refresh checks which account is signed in, and only goes on with the family's own.
+                engine = nil
+                onEvent?(.status(.unavailable))
+            default: onEvent?(.status(.noAccount))
+            }
         case .fetchedDatabaseChanges(let changes):
             if changes.deletions.contains(where: { $0.zoneID == zoneID }) { onEvent?(.status(.unavailable)) }
         case .fetchedRecordZoneChanges(let changes):
@@ -357,17 +375,26 @@ final class CloudKitSyncService: SyncService, CKSyncEngineDelegate {
         }
         incoming += releaseHeld()
         endAccess(of: changes.deletions.map(\.recordID.recordName).filter(Self.isMember))
+        var restored: [SyncRecord] = []
         for deletion in changes.deletions {
             let name = deletion.recordID.recordName
             memory.fields[name] = nil
             memory.held?[name] = nil
             memory.outbox.drop(name: name)
             let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
-            if parts.count == 2, let kind = RecordKind(rawValue: parts[0]) {
-                incoming.append(.deletion(of: kind, id: parts[1], at: .distantFuture))
+            guard parts.count == 2, let kind = RecordKind(rawValue: parts[0]) else { continue }
+            // A deletion carries no author, so anyone in the share could send one. The family's settings and the list
+            // of trusted adults are never deleted one by one (erasing the family removes the whole zone), so such a
+            // deletion is ignored, and the owner puts its copy back.
+            if kind == .familySettings || kind == .trust {
+                log.error("Ignored the deletion of \(kind.rawValue)")
+                if isOwner, let copy = copy?(kind, parts[1]) { restored.append(copy) }
+                continue
             }
+            incoming.append(.deletion(of: kind, id: parts[1], at: .distantFuture))
         }
         save()
+        if !restored.isEmpty { send(restored) }
         if !incoming.isEmpty { onEvent?(.received(incoming)) }
     }
 
