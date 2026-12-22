@@ -90,8 +90,12 @@ public struct FamilyState: Codable, Hashable, Sendable {
         let month = now.addingTimeInterval(-30 * 86_400)
         let oldest = DayKey(month, calendar: calendar)
         var gone = readings.keys.filter { !kept.contains($0) }.map { (RecordKind.reading, $0) }
-        gone += events.values.filter { $0.date < month || ($0.coordinate != nil && $0.date < family.historyErasedAt ?? .distantPast) }
-            .map { (.event, $0.id) }
+        // Events that carry a position follow the same retention as the readings.
+        let positions = now.addingTimeInterval(-Double(max(1, family.retention.days)) * 86_400)
+        gone += events.values.filter { event in
+            event.date < month || (event.coordinate != nil && (event.date < positions || event.date < family.historyErasedAt ?? .distantPast))
+        }
+        .map { (.event, $0.id) }
         gone += usage.values.filter { $0.day < oldest }.map { (.usage, $0.id) }
         gone += grants.values.filter { $0.day < oldest }.map { (.grant, $0.id) }
         gone += requests.values.filter { $0.createdAt < month }.map { (.request, $0.id) }
@@ -122,6 +126,15 @@ public struct FamilyState: Codable, Hashable, Sendable {
         try children.values.map { try SyncRecord($0) } + places.values.map { try SyncRecord($0) } + missions.values.map { try SyncRecord($0) }
             + grants.values.map { try SyncRecord($0) } + answers.values.map { try SyncRecord($0) }
             + locationAsks.values.map { try SyncRecord($0) } + settings.values.map { try SyncRecord($0) }
+    }
+
+    /// This device's copy of a family-wide record, ready to send again.
+    public func record(_ kind: RecordKind, id: String) -> SyncRecord? {
+        switch kind {
+        case .familySettings: settings[id].flatMap { try? SyncRecord($0) }
+        case .trust: trusts[id].flatMap { try? SyncRecord($0) }
+        default: nil
+        }
     }
 
     /// The PIN digest lives in the Keychain, so it is taken out before the state is written to disk and put back after.

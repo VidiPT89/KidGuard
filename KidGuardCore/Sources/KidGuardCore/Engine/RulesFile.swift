@@ -5,7 +5,7 @@ public struct RulesFile: Codable, Equatable, Sendable {
     public enum Problem: Error, Equatable { case unreadable, newerVersion }
     public static let currentVersion = 1
     /// As many as the system can follow.
-    static let maximumSchedules = 16, maximumGroups = 40
+    public static let maximumSchedules = 16, maximumGroups = 40
 
     public struct Group: Codable, Equatable, Sendable {
         public var name: String, symbol: String, tint: Tint, policy: GroupPolicy

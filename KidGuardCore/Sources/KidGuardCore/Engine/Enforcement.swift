@@ -19,7 +19,8 @@ public struct EnforcementInput: Codable, Hashable, Sendable {
         rules = child.rules
         day = DayKey(now, calendar: calendar)
         let today = day
-        grants = state.grants.values.filter { $0.childID == child.id && $0.day >= today }.sorted { $0.id < $1.id }
+        // Time given late in the evening still runs past midnight, so the ones still going are kept too.
+        grants = state.grants.values.filter { $0.childID == child.id && ($0.day >= today || $0.isRunning(at: now)) }.sorted { $0.id < $1.id }
         redeemed = state.redeemed(by: child.id, on: day)
         let others = state.usage(of: child.id).filter { $0.day == today && $0.deviceID != deviceID }
         usedElsewhere = others.reduce(0) { $0 + $1.total }

@@ -59,8 +59,10 @@ public struct RuleEngine: Sendable {
         let groups = rules.groups.map { group -> GroupStatus in
             let count = usedByGroup[group.id] ?? 0
             let own = todays.filter { $0.groupID == group.id }
+            // Lifting a block looks at every grant still running, so time given at 23:50 lasts past midnight.
+            let running = grants.filter { $0.groupID == group.id && $0.isRunning(at: now) }
             if group.activeBlock(at: now) != nil {
-                return GroupStatus(group: group, used: count, remaining: nil, isBlocked: !own.contains { $0.isRunning(at: now) && $0.createdAt >= group.blockedSince ?? .distantPast })
+                return GroupStatus(group: group, used: count, remaining: nil, isBlocked: !running.contains { $0.createdAt >= group.blockedSince ?? .distantPast })
             }
             switch group.policy {
             case .allowed, .alwaysAllowed:
@@ -69,7 +71,7 @@ public struct RuleEngine: Sendable {
                 let left = max(0, minutes + own.reduce(0) { $0 + $1.minutes } - count)
                 return GroupStatus(group: group, used: count, remaining: left, isBlocked: left == 0)
             case .blocked:
-                return GroupStatus(group: group, used: count, remaining: nil, isBlocked: !own.contains { $0.isRunning(at: now) })
+                return GroupStatus(group: group, used: count, remaining: nil, isBlocked: running.isEmpty)
             }
         }
 
