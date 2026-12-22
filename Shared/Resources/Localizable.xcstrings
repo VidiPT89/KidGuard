@@ -13571,6 +13571,98 @@
         }
       }
     },
+    "update.others.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update KidGuard on %@. An older version can undo changes made just for today and repeating missions when it saves."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualiza a KidGuard em: %@. Uma versão antiga pode desfazer as mudanças só por hoje e as missões que se repetem quando grava."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualiza a KidGuard em: %@. Uma versão antiga pode desfazer as mudanças só por hoje e as missões que se repetem quando grava."
+          }
+        }
+      }
+    },
+    "update.others.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some devices need an update"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Há dispositivos por atualizar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Há dispositivos por atualizar"
+          }
+        }
+      }
+    },
+    "update.self.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another device in the family has a newer KidGuard. Update this one so nothing is lost when it saves."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro dispositivo da família tem uma KidGuard mais recente. Atualiza este para não se perder nada quando gravar."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro dispositivo da família tem uma KidGuard mais recente. Atualiza este para não se perder nada quando gravar."
+          }
+        }
+      }
+    },
+    "update.self.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update KidGuard on this device"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualiza a KidGuard neste dispositivo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualiza a KidGuard neste dispositivo"
+          }
+        }
+      }
+    },
     "warning.day": {
       "extractionState": "manual",
       "localizations": {

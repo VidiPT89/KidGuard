@@ -144,6 +144,18 @@ public struct FamilyState: Codable, Hashable, Sendable {
 
     public var family: FamilySettings { settings[FamilySettings.sharedID] ?? FamilySettings(updatedAt: .distantPast) }
     public var trustedAdults: [String: String] { trusts[FamilyTrust.sharedID]?.accounts ?? [:] }
+    /// Names of the devices whose app is older than `format`: saving there could drop what they cannot read.
+    public func devicesBehind(_ format: Int = DataFormat.current) -> [String] {
+        let children = devices.values.filter { family.approvedDevices.contains($0.id) && ($0.format ?? 1) < format }.map(\.name)
+        let adults = guardians.values.filter { trustedAdults[$0.id] != nil && ($0.format ?? 1) < format }.map(\.name)
+        return (children + adults).sorted()
+    }
+
+    /// Whether another device already runs a newer app than `format`.
+    public func isBehind(_ format: Int = DataFormat.current) -> Bool {
+        devices.values.contains { ($0.format ?? 1) > format } || guardians.values.contains { ($0.format ?? 1) > format }
+    }
+
     public var sortedGuardians: [Guardian] { guardians.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) } }
     public var sortedChildren: [ChildProfile] { children.values.sorted { ($0.age, $0.name, $0.id) < ($1.age, $1.name, $1.id) } }
     public var sortedPlaces: [Place] { places.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) } }

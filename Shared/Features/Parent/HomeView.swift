@@ -33,6 +33,10 @@ struct HomeView: View {
                 confirmation(t("pair.confirm.title", device.name), t("pair.confirm.text", model.family.children[device.childID]?.name ?? "")) { confirming = device } decline: { model.unpair(device) }
             }
             ForEach(problems, id: \.device.id) { item in problem(item.device, item.state) }
+            if model.isBehind { update(t("update.self.title"), t("update.self.text")) }
+            if !model.devicesBehind.isEmpty {
+                update(t("update.others.title"), t("update.others.text", ListFormatter.localizedString(byJoining: model.devicesBehind)))
+            }
             shortcuts
 
             if model.children.isEmpty {
@@ -127,6 +131,19 @@ struct HomeView: View {
             }
         }
         .card()
+    }
+
+    private func update(_ title: String, _ text: String) -> some View {
+        Row(alignment: .top, spacing: Theme.Space.m) {
+            SymbolTile(symbol: "arrow.down.app.fill", color: Theme.trust)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(text).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
     }
 
     private func problem(_ device: Device, _ state: ProtectionState) -> some View {

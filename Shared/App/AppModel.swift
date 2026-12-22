@@ -108,6 +108,10 @@ final class AppModel {
     }
 
     var children: [ChildProfile] { family.sortedChildren }
+    /// Devices still on an older app, which could drop today's changes or repeating missions when they save.
+    var devicesBehind: [String] { isDemo ? [] : family.devicesBehind() }
+    /// Another device already has a newer KidGuard than this one.
+    var isBehind: Bool { !isDemo && family.isBehind() }
     var currentChild: ChildProfile? { session.childID.flatMap { family.children[$0] } }
     /// Joined a family that somebody else created.
     var isGuest: Bool { session.isGuest == true }
@@ -621,12 +625,14 @@ final class AppModel {
         guard !isDemo, stage == .child, var device = family.devices[session.deviceID] else { return }
         // Parents wait for this to know that a change arrived.
         let applied = enforcer.protection == .needsPermission || !family.family.approvedDevices.contains(device.id) ? nil : currentChild?.updatedAt
-        guard force || applied != device.rulesVersion || Date().timeIntervalSince(lastHeartbeat) >= ProtectionMonitor.heartbeat else { return }
+        guard force || applied != device.rulesVersion || device.format != DataFormat.current
+                || Date().timeIntervalSince(lastHeartbeat) >= ProtectionMonitor.heartbeat else { return }
         lastHeartbeat = Date()
         device.battery = DeviceInfo.battery
         device.protection = enforcer.protection
         device.rulesVersion = applied
         device.sharesLocation = location.isSharing
+        device.format = DataFormat.current
         commit(stamped(device))
         let apps = enforcer.installedApps
         if !apps.isEmpty, family.appLists[device.id]?.apps != apps {
@@ -886,6 +892,11 @@ final class AppModel {
             heartbeat(force: false)
         } else if stage == .parent {
             watchProtection()
+            // An adult who joined with an older version says once that this device now reads the newer data.
+            if var guardian = family.guardians[session.deviceID], guardian.format != DataFormat.current {
+                guardian.format = DataFormat.current
+                commit(stamped(guardian))
+            }
         }
         writeSnapshot()
     }

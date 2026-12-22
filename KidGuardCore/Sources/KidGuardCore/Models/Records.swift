@@ -174,12 +174,22 @@ public struct TrustedContact: Codable, Hashable, Identifiable, Sendable {
 }
 
 /// Another adult who looks after the children with their own iCloud account.
+/// How the family's data is written. It goes up when a version of the app stores something an older one
+/// would drop when it saves, such as changes for a single day or repeating missions.
+public enum DataFormat {
+    public static let current = 2
+}
+
 public struct Guardian: Syncable {
     public static let kind = RecordKind.guardian
     public var id: String
     public var name: String
     public var updatedAt: Date
-    public init(id: String, name: String, updatedAt: Date) { self.id = id; self.name = name; self.updatedAt = updatedAt }
+    /// The data format of the app on this adult's device. Nil: older than format 2.
+    public var format: Int?
+    public init(id: String, name: String, updatedAt: Date, format: Int? = DataFormat.current) {
+        self.id = id; self.name = name; self.updatedAt = updatedAt; self.format = format
+    }
 }
 
 /// Which accounts may write rules besides the owner's. Only the owner's own copy of this counts.
@@ -236,6 +246,8 @@ public struct Device: Syncable {
     public var rulesVersion: Date?
     /// Whether this device may share its location. Nil when it has not said yet.
     public var sharesLocation: Bool?
+    /// The data format of the app on this device. Nil: older than format 2.
+    public var format: Int?
     public var pairedAt: Date
     public var updatedAt: Date
 
