@@ -17,7 +17,7 @@
 ## ✨ Features
 
 - ✅ One app, two roles: a parent dashboard and a child mode, on iPhone, iPad and Mac
-- ✅ A card per child: today's screen time, current state, battery and last known location, with Pause now and +15 min one tap away
+- ✅ A card per child: today's screen time, current state, battery and last known location, with Pause now and +15 min one tap away, and Pause everyone for dinner or family time
 - ✅ Daily limits for each day of the week, and schedules for bedtime, school and study that run on the child's device even with no network
 - ✅ Ready-made schedules, copying from one child to another, and a school holidays switch that rests school and study until the day you choose
 - ✅ Fair warnings: the child is told 15, 5 and 1 minute before the day's time ends, and 5 minutes before a group's limit or a schedule
@@ -29,7 +29,8 @@
 - ✅ Places such as Home and School with an adjustable radius, and alerts when a child arrives or leaves
 - ✅ The day's route as a timeline, kept for 30 days, 7 days or not at all
 - ✅ Missions: tasks set by the parent that pay extra minutes once approved
-- ✅ Requests: the child says how much time and for what, and can cancel; the parent answers in one tap
+- ✅ Requests: the child says how much time and for what, and can cancel; the parent answers in one tap, or straight from the alert with +15 min, +30 min or Decline
+- ✅ Alerts that lead somewhere: tapping one opens the request, the map or the missions of that child
 - ✅ Talk about a rule: the child says in their own words what is not working, and the parent replies
 - ✅ Check-in and a press-and-hold SOS that sends the location with a priority alert, next to trusted contacts the child can call
 - ✅ Another parent, with their own iCloud account, can join the family once its creator confirms them
@@ -112,7 +113,7 @@ Run the core checks:
 ./scripts/test.sh
 ```
 
-The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, who may write rules, temporary blocks, rules files, and that every user-facing string exists in both languages.
+The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, who may write rules, temporary blocks, extra time that runs past midnight, location history in events, rules files, and that every user-facing string exists in both languages.
 
 Run the UI tests:
 

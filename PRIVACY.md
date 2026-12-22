@@ -39,7 +39,7 @@ A rules file is only created when a parent asks for it, and is saved where they 
 
 ## For how long
 
-Location history is kept for 7 days unless the parent chooses 30 days or not at all in **Settings > Data and privacy**. With **Do not keep**, only the latest position stays, for one day at most.
+Location history is kept for 7 days unless the parent chooses 30 days or not at all in **Settings > Data and privacy**. With **Do not keep**, only the latest position stays, for one day at most. Arrivals, departures, check-ins and SOS alerts carry a position too, and they follow the same period. Choosing a shorter period, or erasing the history, asks for the parent PIN first.
 
 ## How to erase it
 

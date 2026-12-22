@@ -91,3 +91,20 @@ You need a third Apple Account, not used by any child's device.
 - [ ] Extra time approved for a blocked group opens it
 - [ ] Calling a trusted contact works from an iPhone, and through FaceTime from an iPad or a Mac
 - [ ] A rules file saved on one device opens on another
+
+## Alerts, the Mac and edge cases
+
+- [ ] Tapping a request alert opens Requests, an SOS or arrival alert opens the map on that child, and a mission alert opens Missions
+- [ ] **Give 15 min**, **Give 30 min** and **Decline** under a request alert answer it with KidGuard closed, and only once the phone is unlocked
+- [ ] An SOS sent with no network says it will go when there is one, and arrives once the child's device is back online
+- [ ] On iPhone and iPad, the daily limit is reached when no app group was chosen at all (the total counts every app)
+- [ ] A group with more than 50 apps, blocked, shields every one of them
+- [ ] Extra time given at 23:50 during bedtime lasts until 00:20, on the child's device too
+- [ ] Two grants running at once: when the first ends, the second still ends on time
+- [ ] A category marked always allowed: during bedtime only its individually chosen apps stay open (the system's downtime only takes apps)
+- [ ] On a child's Mac, a film watched without touching the keyboard counts as use
+- [ ] On a child's Mac, cancelling a log out (for example with an unsaved document) brings protection back within five minutes, and quitting needs the PIN again
+- [ ] On a child's Mac, Force Quit is disabled while the block screen is up; quitting KidGuard from Activity Monitor is still possible, and the parent gets "Protection interrupted"
+- [ ] On a child's Mac, `security delete-generic-password` cannot reset the count of wrong PIN tries (signed build only)
+- [ ] Signing in with another Apple Account on a child's device keeps the rules and stops syncing, the parent sees it as interrupted, and signing back in with the first account resumes
+- [ ] A parent refusing a device sends the child's device back to the code screen with a message
