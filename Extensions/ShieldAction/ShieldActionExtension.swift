@@ -6,15 +6,15 @@ import UserNotifications
 /// Handles the buttons of the block screen.
 final class ShieldActionExtension: ShieldActionDelegate {
     override func handle(action: ShieldAction, for application: ApplicationToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        respond(to: action, completionHandler) { ScreenTimeRules.selections[$0]?.applicationTokens.contains(application) == true }
+        respond(to: action, completionHandler) { [chosen = ScreenTimeRules.selections] in chosen[$0]?.applicationTokens.contains(application) == true }
     }
 
     override func handle(action: ShieldAction, for webDomain: WebDomainToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        respond(to: action, completionHandler) { ScreenTimeRules.selections[$0]?.webDomainTokens.contains(webDomain) == true }
+        respond(to: action, completionHandler) { [chosen = ScreenTimeRules.selections] in chosen[$0]?.webDomainTokens.contains(webDomain) == true }
     }
 
     override func handle(action: ShieldAction, for category: ActivityCategoryToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        respond(to: action, completionHandler) { ScreenTimeRules.selections[$0]?.categoryTokens.contains(category) == true }
+        respond(to: action, completionHandler) { [chosen = ScreenTimeRules.selections] in chosen[$0]?.categoryTokens.contains(category) == true }
     }
 
     private func respond(to action: ShieldAction, _ finish: (ShieldActionResponse) -> Void, belongs: (String) -> Bool) {

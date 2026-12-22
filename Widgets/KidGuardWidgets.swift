@@ -27,8 +27,15 @@ struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: .now, snapshot: nil) }
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(load()) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        // The app reloads this when something changes; the hourly pass keeps "updated ago" honest.
-        completion(Timeline(entries: [load()], policy: .after(.now.addingTimeInterval(3600))))
+        // The app reloads this when something changes; the hourly pass keeps "updated ago" honest, and a second
+        // entry at midnight stops yesterday's minutes from showing as today's.
+        let now = load()
+        var entries = [now]
+        if let midnight = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime),
+           midnight < .now.addingTimeInterval(3600) {
+            entries.append(Entry(date: midnight, snapshot: now.snapshot))
+        }
+        completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(3600))))
     }
 
     private func load() -> Entry {

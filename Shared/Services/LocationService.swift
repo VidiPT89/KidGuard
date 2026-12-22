@@ -7,6 +7,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var monitor: CLMonitor?
     private var monitorTask: Task<Void, Never>?
+    /// Changes to the places, one after the other, so they never race each other.
+    private var placesTask: Task<Void, Never>?
     private var watched: [Place] = []
     private var isRunning = false
 
@@ -54,7 +56,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             manager.startMonitoringSignificantLocationChanges()
             manager.requestLocation()
         }
-        if places != watched || monitor == nil { watch(places) }
+        if places != watched { watch(places) }
     }
 
     func stop() {
@@ -64,9 +66,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         #endif
         manager.stopMonitoringSignificantLocationChanges()
         manager.stopUpdatingLocation()
-        monitorTask?.cancel()
-        monitor = nil
-        watched = []
+        // The monitor itself stays for the life of the app, with no places left in it.
+        watch([])
     }
 
     /// One precise reading, for a parent's request, a check-in or an SOS.
@@ -77,25 +78,36 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     /// Crossing a boundary only wakes the app for a fresh reading; the geofence rules decide what it means.
+    /// Only one monitor with a given name may be open, so it is made once and its places are changed in place.
     private func watch(_ places: [Place]) {
         watched = places
-        monitorTask?.cancel()
-        monitorTask = Task { [weak self] in
-            let monitor = await CLMonitor("KidGuardPlaces")
+        let previous = placesTask
+        placesTask = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            let monitor = await placeMonitor()
             for identifier in await monitor.identifiers { await monitor.remove(identifier) }
             // The system follows twenty regions per app.
             for place in places.prefix(20) {
                 let centre = CLLocationCoordinate2D(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
                 await monitor.add(CLMonitor.CircularGeographicCondition(center: centre, radius: place.radius), identifier: place.id)
             }
-            self?.monitor = monitor
+        }
+    }
+
+    private func placeMonitor() async -> CLMonitor {
+        if let monitor { return monitor }
+        let monitor = await CLMonitor("KidGuardPlaces")
+        self.monitor = monitor
+        monitorTask = Task { [weak self] in
             do {
                 for try await event in await monitor.events where event.state != .unknown {
-                    guard !Task.isCancelled else { return }
-                    self?.manager.requestLocation()
+                    guard let self, self.isRunning else { continue }
+                    self.manager.requestLocation()
                 }
             } catch {}
         }
+        return monitor
     }
 
     // MARK: CLLocationManagerDelegate

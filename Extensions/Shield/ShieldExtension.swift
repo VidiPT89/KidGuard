@@ -15,7 +15,8 @@ final class ShieldExtension: ShieldConfigurationDataSource {
         let strings = SharedContainer.strings
         let status = ScreenTimeRules.status()
         let group = token.flatMap { token in
-            status?.groups.first { $0.isBlocked && ScreenTimeRules.selections[$0.id]?.applicationTokens.contains(token) == true }
+            let chosen = ScreenTimeRules.selections
+            return status?.groups.first { $0.isBlocked && chosen[$0.id]?.applicationTokens.contains(token) == true }
         }
         let reason: String = switch status?.state {
         case .paused: strings("block.paused")

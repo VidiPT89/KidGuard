@@ -21,8 +21,8 @@ final class MonitorExtension: DeviceActivityMonitor {
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
         ScreenTimeRules.applyShields()
-        // Several blocks can end at different times, and only the first was being watched.
-        if activity == ScreenTimeRules.block { try? ScreenTimeRules.startMonitoring() }
+        // Several pauses, grants and blocks can end at different times, and only the first was being watched.
+        if ScreenTimeRules.endReached(activity) { try? ScreenTimeRules.startMonitoring() }
     }
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {

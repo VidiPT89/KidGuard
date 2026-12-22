@@ -57,13 +57,13 @@ enum ScreenTimeRules {
         }
         let always = tokens { $0.group.policy == .alwaysAllowed }
         if status.isBlocked {
-            settings.shield.applications = nil
+            shieldApplications([], main: settings)
             settings.shield.applicationCategories = .all(except: always.applicationTokens)
             settings.shield.webDomains = nil
             settings.shield.webDomainCategories = .all(except: always.webDomainTokens)
         } else {
             let blocked = tokens { $0.isBlocked }
-            settings.shield.applications = blocked.applicationTokens.subtracting(always.applicationTokens)
+            shieldApplications(blocked.applicationTokens.subtracting(always.applicationTokens), main: settings)
             settings.shield.applicationCategories = blocked.categoryTokens.isEmpty ? nil : .specific(blocked.categoryTokens, except: always.applicationTokens)
             settings.shield.webDomains = blocked.webDomainTokens
             settings.shield.webDomainCategories = blocked.categoryTokens.isEmpty ? nil : .specific(blocked.categoryTokens, except: always.webDomainTokens)
@@ -77,8 +77,26 @@ enum ScreenTimeRules {
         settings.application.denyAppRemoval = true
     }
 
+    /// One store shields at most fifty apps, so a long list is spread over a few named ones.
+    private static let appsPerStore = 50, extraStores = 7
+
+    private static func shieldApplications(_ tokens: Set<ApplicationToken>, main: ManagedSettingsStore) {
+        // Sorted by their encoded form, so an app keeps its store from one call to the next.
+        let encoder = JSONEncoder()
+        let sorted = tokens.count <= appsPerStore ? Array(tokens)
+            : tokens.map { ($0, (try? encoder.encode($0)).map { $0.base64EncodedString() } ?? "") }.sorted { $0.1 < $1.1 }.map(\.0)
+        let chunks = stride(from: 0, to: sorted.count, by: appsPerStore).map { Set(sorted[$0..<min($0 + appsPerStore, sorted.count)]) }
+        main.shield.applications = chunks.first.flatMap { $0.isEmpty ? nil : $0 }
+        for index in 0..<extraStores {
+            let chunk = chunks.count > index + 1 ? chunks[index + 1] : nil
+            let store = ManagedSettingsStore(named: .init("apps\(index)"))
+            if store.shield.applications != chunk { store.shield.applications = chunk }
+        }
+    }
+
     static func clear() {
         ManagedSettingsStore().clearAllSettings()
+        (0..<extraStores).forEach { ManagedSettingsStore(named: .init("apps\($0)")).clearAllSettings() }
         DeviceActivityCenter().stopMonitoring()
         [inputFile, usageFile, selectionFile].forEach(SharedContainer.store.remove)
     }
@@ -117,7 +135,9 @@ enum ScreenTimeRules {
         // With no selection the system counts every app.
         for minutes in stride(from: step, through: 12 * 60, by: step) { watch("total|\(minutes)", minutes: minutes, known: counted.total, selection: nil) }
         if let allowance = status.allowance {
-            let own = allowance - input.usedElsewhere
+            // Use on other devices belongs to the day it was counted; right after midnight it is yesterday's.
+            let elsewhere = input.day == DayKey(now, calendar: calendar) ? input.usedElsewhere : 0
+            let own = allowance - elsewhere
             watch("total|\(own)", minutes: own, known: counted.total, selection: nil)
             for mark in TimeWarning.dayMarks { watch("total|\(own - mark)", minutes: own - mark, known: counted.total, selection: nil) }
         }
@@ -153,11 +173,20 @@ enum ScreenTimeRules {
         guard end > now else { return }
         let start = min(now, end.addingTimeInterval(-16 * 60))
         let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        SharedContainer.defaults.set(end.timeIntervalSince1970, forKey: "watchedEnd.\(name.rawValue)")
         try? center.startMonitoring(name, during: DeviceActivitySchedule(
             intervalStart: calendar.dateComponents(parts, from: start), intervalEnd: calendar.dateComponents(parts, from: end), repeats: false))
     }
 
     // MARK: Called by the extension
+
+    /// A pause, a grant or a block really ran out, rather than being stopped early when the timers were set again.
+    /// Only then are the timers set again, for whatever comes next, so a restart cannot set off another one.
+    static func endReached(_ activity: DeviceActivityName, now: Date = Date()) -> Bool {
+        guard [pause, grant, block].contains(activity) else { return false }
+        let end = SharedContainer.defaults.double(forKey: "watchedEnd.\(activity.rawValue)")
+        return end > 0 && now.timeIntervalSince1970 >= end - 2
+    }
 
     /// Returns what the child should be told.
     static func thresholdReached(_ event: String, now: Date = Date()) -> [TimeWarning] {
