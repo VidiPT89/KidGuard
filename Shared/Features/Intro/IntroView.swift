@@ -14,7 +14,7 @@ struct LandingShield: View {
     @Environment(IntroStage.self) private var intro
 
     var body: some View {
-        ShieldMark()
+        AppLogo()
             .frame(width: width)
             .opacity(intro.isPlaying ? 0 : 1)
             .background(GeometryReader { proxy in
@@ -28,9 +28,7 @@ struct LandingShield: View {
 struct IntroView: View {
     @Environment(IntroStage.self) private var intro
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var trace = 0.0
     @State private var fill = 0.0
-    @State private var peek = 0.0
     @State private var letters = 0
     @State private var tagline = 0.0
     @State private var credits = 0.0
@@ -49,25 +47,14 @@ struct IntroView: View {
             ZStack {
                 Backdrop().opacity(landing ? 0 : 1)
 
-                Mascot(mood: .happy, showsShield: false)
-                    .frame(width: 150, height: 150)
-                    .offset(y: 50 - peek * 118)
-                    .opacity(peek)
-                    .mask(alignment: .bottom) { Rectangle().frame(width: 260, height: 260).offset(y: -76) }
-                    .position(resting)
-                    .opacity(landing ? 0 : 1)
-
-                ZStack {
-                    ShieldMark(fill: fill)
-                    ShieldShape().trim(from: 0, to: trace)
-                        .stroke(Theme.brandGradient, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-                        .opacity(landing ? 0 : 1)
-                }
-                .aspectRatio(0.88, contentMode: .fit)
-                .frame(width: shieldWidth)
-                .scaleEffect(landing ? (intro.landing?.width ?? shieldWidth) / shieldWidth : 1)
-                .position(landing ? target ?? resting : resting)
-                .opacity(landing && target == nil ? 0 : 1)
+                AppLogo()
+                    .shadow(color: .black.opacity(0.25 * fill), radius: 18, y: 8)
+                    .scaleEffect(0.7 + 0.3 * fill)
+                    .opacity(fill)
+                    .frame(width: shieldWidth)
+                    .scaleEffect(landing ? (intro.landing?.width ?? shieldWidth) / shieldWidth : 1)
+                    .position(landing ? target ?? resting : resting)
+                    .opacity(landing && target == nil ? 0 : 1)
 
                 VStack(spacing: Theme.Space.s) {
                     HStack(spacing: 0) {
@@ -109,7 +96,7 @@ struct IntroView: View {
     private func play() async {
         func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
         if reduceMotion {
-            (trace, fill, peek, letters, tagline, credits) = (0, 1, 1, name.count, 1, 1)
+            (fill, letters, tagline, credits) = (1, name.count, 1, 1)
             await wait(Theme.Motion.reducedIntroLength - 0.3)
             guard !Task.isCancelled else { return }
             leave()
@@ -117,12 +104,9 @@ struct IntroView: View {
         }
         // The first frame can be late on a cold start; the clock only starts once it is on screen.
         await wait(0.05)
-        withAnimation(.easeInOut(duration: 0.7)) { trace = 1 }
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) { fill = 1 }
         withAnimation(.easeOut(duration: 0.5)) { credits = 1 }
-        await wait(0.55)
-        withAnimation(.easeOut(duration: 0.35)) { fill = 1 }
-        await wait(0.2)
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { peek = 1 }
+        await wait(0.75)
         for index in 1...name.count {
             guard !Task.isCancelled else { return }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) { letters = index }

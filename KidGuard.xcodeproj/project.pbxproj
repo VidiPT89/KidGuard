@@ -68,6 +68,7 @@
 		756B2CFA33E5C01D6E74783D /* AccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF9E3AD61132C9E3362CCA8 /* AccessibilityTests.swift */; };
 		76535ADB98DFEEC94A673FB5 /* ShieldMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DEB916E9FDBE11320A5F1D /* ShieldMark.swift */; };
 		769ED3BE9708E45F14E05EE8 /* Enforcer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843D05789FC998B804CDDBC0 /* Enforcer.swift */; };
+		7754C6EAEA399633D7E66846 /* AppLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EFD5231EC07C21C9FF2BE3D /* AppLogo.swift */; };
 		790E15CABC89C699A7628D65 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D814FA9E1ADB47669D57F4 /* JoinView.swift */; };
 		7A54DDD5EEC92EDC3843C229 /* KidGuardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531D4A0D8DD37763D7D1A24D /* KidGuardApp.swift */; };
 		7B4716153B417250B313F54B /* DayStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03CFFB53388CA3C447AD86E3 /* DayStrip.swift */; };
@@ -140,6 +141,7 @@
 		EC694EECAB29AC29D2C7CC37 /* JoinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D814FA9E1ADB47669D57F4 /* JoinView.swift */; };
 		ECC730949DB04E530B88AE93 /* KidGuardShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CA73C5D92ECD9AF68FF853DD /* KidGuardShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		ED6A064A4C115B911119747D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FEDB45F1117D743384B8D7 /* Theme.swift */; };
+		ED87B315DFB1C3A7DE51D856 /* AppLogo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EFD5231EC07C21C9FF2BE3D /* AppLogo.swift */; };
 		EF3305167285FC5DEBB7C4F5 /* KidGuardMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA93131B91C1D46FBC20771 /* KidGuardMacApp.swift */; };
 		EF3CE8E4AC63F4BC401A8F01 /* MissionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02765DA4C0C3C0384A180ABD /* MissionsView.swift */; };
 		F1B45BB6A578C5A34BBB78DF /* KidGuardShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 50AF3D9AAFA27779108E1638 /* KidGuardShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -272,6 +274,7 @@
 		38FDF1A95B20AC2C86C75CDB /* ShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShieldAction.entitlements; sourceTree = "<group>"; };
 		3A92BDF6CA8823E071D2738F /* KidGuardUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KidGuardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3EC0916362DF057D3714795B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3EFD5231EC07C21C9FF2BE3D /* AppLogo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLogo.swift; sourceTree = "<group>"; };
 		4E07C96BAFAB0D4338A3A4B4 /* PINVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINVault.swift; sourceTree = "<group>"; };
 		4F65F8AD7546D4AD985A3093 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		4FBE0F83FDC56B4D9D3BCF50 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -405,6 +408,7 @@
 		01BB50D87859AFCBDB335B45 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
+				3EFD5231EC07C21C9FF2BE3D /* AppLogo.swift */,
 				DFBDDCB766E8C54735BEF872 /* Components.swift */,
 				03CFFB53388CA3C447AD86E3 /* DayStrip.swift */,
 				772DA18C1F04ED62C4AD756E /* Mascot.swift */,
@@ -938,6 +942,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"pt-BR",
 				"pt-PT",
 			);
 			mainGroup = 208A148103E6E282E202387F;
@@ -1063,6 +1068,7 @@
 			files = (
 				9341E74BF513442ECB3E6AFA /* ActivityView.swift in Sources */,
 				6AE274D6F233243DCAFBFBBB /* AddChildView.swift in Sources */,
+				ED87B315DFB1C3A7DE51D856 /* AppLogo.swift in Sources */,
 				C8D0C125ADC3E685BA7086D0 /* AppModel.swift in Sources */,
 				E70FF7D4C7295371CBC695D5 /* AppSelectionView.swift in Sources */,
 				899B6AA5F33A333CEEA6F5D1 /* AppsView.swift in Sources */,
@@ -1120,6 +1126,7 @@
 			files = (
 				11757F1BF8E67A1DA0F8EF57 /* ActivityView.swift in Sources */,
 				C0DE4ECBB84F0B5A3C763256 /* AddChildView.swift in Sources */,
+				7754C6EAEA399633D7E66846 /* AppLogo.swift in Sources */,
 				002C00E5A7CCB1BCC382E736 /* AppModel.swift in Sources */,
 				7CF55916910F4CBAFDFA7B84 /* AppsView.swift in Sources */,
 				DD20272CEEAE6E2031D9F83C /* BlockCurtain.swift in Sources */,

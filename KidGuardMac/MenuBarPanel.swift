@@ -9,7 +9,7 @@ struct MenuBarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack {
-                ShieldMark().frame(width: 20)
+                AppLogo().frame(width: 20)
                 Text(verbatim: "KidGuard").font(.display(.headline))
                 Spacer()
                 if model.isDemo { Text(t("demo.badge")).font(.caption.weight(.bold)).foregroundStyle(Theme.brand) }
