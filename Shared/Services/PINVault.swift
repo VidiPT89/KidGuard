@@ -64,29 +64,55 @@ final class PINVault {
 
     // MARK: Keychain
 
-    private func query(_ item: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "dev.ividi.KidGuard", kSecAttrAccount as String: "\(account).\(item)"]
+    /// On the Mac the items go to the data protection keychain, which the `security` tool cannot reach, so a child
+    /// cannot delete the count of wrong tries. A build without a signing team cannot use it and falls back to the login keychain.
+    private func query(_ item: String, protected: Bool = true) -> [String: Any] {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "dev.ividi.KidGuard",
+                                    kSecAttrAccount as String: "\(account).\(item)"]
+        #if os(macOS)
+        if protected { query[kSecUseDataProtectionKeychain as String] = true }
+        #endif
+        return query
+    }
+
+    private static var places: [Bool] {
+        #if os(macOS)
+        [true, false]
+        #else
+        [true]
+        #endif
     }
 
     private func read<T: Decodable>(_ item: String) -> T? {
         if isVolatile { return memory[item].flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
-        var search = query(item)
-        search[kSecReturnData as String] = true
-        var found: CFTypeRef?
-        guard SecItemCopyMatching(search as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+        for protected in Self.places {
+            var search = query(item, protected: protected)
+            search[kSecReturnData as String] = true
+            var found: CFTypeRef?
+            if SecItemCopyMatching(search as CFDictionary, &found) == errSecSuccess, let data = found as? Data {
+                return try? JSONDecoder().decode(T.self, from: data)
+            }
+        }
+        return nil
     }
 
     private func write<T: Encodable>(_ value: T?, _ item: String) {
         let data = value.flatMap { try? JSONEncoder().encode($0) }
         if isVolatile { memory[item] = data; return }
-        guard let data else { SecItemDelete(query(item) as CFDictionary); return }
-        let change = [kSecValueData as String: data]
-        if SecItemUpdate(query(item) as CFDictionary, change as CFDictionary) == errSecItemNotFound {
-            var new = query(item)
-            new[kSecValueData as String] = data
-            new[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(new as CFDictionary, nil)
+        guard let data else {
+            Self.places.forEach { SecItemDelete(query(item, protected: $0) as CFDictionary) }
+            return
+        }
+        for protected in Self.places {
+            let change = [kSecValueData as String: data]
+            var status = SecItemUpdate(query(item, protected: protected) as CFDictionary, change as CFDictionary)
+            if status == errSecItemNotFound {
+                var new = query(item, protected: protected)
+                new[kSecValueData as String] = data
+                new[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+                status = SecItemAdd(new as CFDictionary, nil)
+            }
+            if status == errSecSuccess { return }
         }
     }
 }

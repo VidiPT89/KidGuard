@@ -41,7 +41,7 @@ final class BlockCurtain {
             return window
         }
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.presentationOptions = [.hideDock, .hideMenuBar, .disableProcessSwitching, .disableHideApplication]
+        NSApp.presentationOptions = [.hideDock, .hideMenuBar, .disableProcessSwitching, .disableHideApplication, .disableForceQuit]
         windows.first?.makeKeyAndOrderFront(nil)
         Feedback.play(.lock)
     }

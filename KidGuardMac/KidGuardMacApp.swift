@@ -64,7 +64,15 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         _ = Notifier.shared
         if Self.model?.canUseRealServices == true { NSApp.registerForRemoteNotifications() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { MacAppDelegate.mayQuit = true }
+            MainActor.assumeIsolated {
+                MacAppDelegate.mayQuit = true
+                // Another app can still cancel the log out, or hold it with a question about unsaved work.
+                // Alive five minutes later, KidGuard takes it as cancelled.
+                Task {
+                    try? await Task.sleep(for: .seconds(300))
+                    MacAppDelegate.mayQuit = false
+                }
+            }
         }
     }
 

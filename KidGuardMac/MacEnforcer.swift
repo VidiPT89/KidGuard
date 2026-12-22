@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.pwr_mgt
 import KidGuardCore
 import ServiceManagement
 
@@ -82,8 +83,17 @@ final class MacEnforcer: Enforcer {
             })
         }
         on(NSWorkspace.didActivateApplicationNotification) { MacEnforcer.shared.enforce() }
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.willPowerOffNotification, NSWorkspace.sessionDidResignActiveNotification] {
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             on(name) { MacEnforcer.shared.rest(true) }
+        }
+        on(NSWorkspace.willPowerOffNotification) {
+            MacEnforcer.shared.rest(true)
+            // A cancelled log out leaves the Mac in use, so protection comes back. Five minutes leave time
+            // for another app's question about unsaved work, without the block screen covering it.
+            Task {
+                try? await Task.sleep(for: .seconds(300))
+                MacEnforcer.shared.rest(false)
+            }
         }
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             on(name) { MacEnforcer.shared.rest(false) }
@@ -125,8 +135,17 @@ final class MacEnforcer: Enforcer {
     }
 
     private var isIdle: Bool {
-        guard let anyInput = CGEventType(rawValue: ~0) else { return false }
-        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) > Self.idleLimit
+        guard let anyInput = CGEventType(rawValue: ~0),
+              CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) > Self.idleLimit else { return false }
+        // A film or a video keeps the display awake with no keyboard or mouse: that is use too.
+        return !Self.keepsDisplayAwake
+    }
+
+    private static var keepsDisplayAwake: Bool {
+        var status: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
+              let values = status?.takeRetainedValue() as? [String: Int] else { return false }
+        return (values[kIOPMAssertPreventUserIdleDisplaySleep] ?? 0) > 0
     }
 
     private var minutes: (total: Int, groups: [String: Int]) {
