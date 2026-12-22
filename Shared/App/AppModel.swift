@@ -364,6 +364,9 @@ final class AppModel {
     }
 
     /// An answer given from the alert, perhaps with the app in the background: it is sent before the system suspends it again.
+    /// Sends what is waiting now. Siri and the Shortcuts app may wake the app only for a moment.
+    func flush() async { await sync?.refresh() }
+
     func answer(requestID: String, minutes: Int?) async {
         guard stage == .parent, let request = family.requests[requestID] else { return }
         answer(request, minutes: minutes)

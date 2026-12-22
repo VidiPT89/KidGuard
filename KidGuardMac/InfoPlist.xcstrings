@@ -15,6 +15,12 @@
             "state": "translated",
             "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
+          }
         }
       }
     },
@@ -28,6 +34,12 @@
           }
         },
         "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste Mac com os pais."
+          }
+        },
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "A KidGuard partilha a localização deste Mac com os pais."

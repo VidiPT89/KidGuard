@@ -34,7 +34,9 @@
 		26C6E2BF5D6B88D3B0DF1882 /* MonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73013F73CFB12C5619DE4283 /* MonitorExtension.swift */; };
 		2F2E9807AEDCC7570CB48C48 /* KidGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = 909F69D382DDF26699F43A69 /* KidGuardCore */; };
 		30203749A3914A7795FAC88C /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB607D61D23352C9AB0BE46 /* LocationService.swift */; };
+		314304D0B392A8325FB784B0 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4F8EAFF2673BD7E3C5F6F2B /* Shortcuts.swift */; };
 		3607D0281371F5EAD3919932 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 349525D35E8140B0E0A297E2 /* Localizable.xcstrings */; };
+		3815D1911C8CA39B7CC21300 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = EABD9F1AA72889628B105973 /* AppShortcuts.xcstrings */; };
 		3A5353F7CEBCFCDCAF28D31F /* FamilyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42EA0C7F98EFD761735D33B /* FamilyMapView.swift */; };
 		3BACB016D7669564F4F03770 /* KidGuardMacWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 853D93B439FE37A5DCB58CAC /* KidGuardMacWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3D57D7B29BA4B2F975EE127F /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFBDDCB766E8C54735BEF872 /* Components.swift */; };
@@ -73,6 +75,7 @@
 		7A54DDD5EEC92EDC3843C229 /* KidGuardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531D4A0D8DD37763D7D1A24D /* KidGuardApp.swift */; };
 		7B4716153B417250B313F54B /* DayStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03CFFB53388CA3C447AD86E3 /* DayStrip.swift */; };
 		7CF55916910F4CBAFDFA7B84 /* AppsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 539C98ACBBD7DEEFF6D5F6B9 /* AppsView.swift */; };
+		7E20952684E6936B2AB8C5CE /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = EABD9F1AA72889628B105973 /* AppShortcuts.xcstrings */; };
 		7EC51B46E7D78E4DA8A4D569 /* WarningText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B7E858359F134149C92EC3 /* WarningText.swift */; };
 		7F2863902BD22312127CAE0F /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3ABE5180F2D7E3950D21584 /* MenuBarPanel.swift */; };
 		809216DA4F799F770A73E78F /* IntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D664CF89A8A03CA17CA5BF /* IntroView.swift */; };
@@ -112,6 +115,7 @@
 		C4A588B0919E48F122B35498 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FEDB45F1117D743384B8D7 /* Theme.swift */; };
 		C8B57DCC78BE2C826ADE9F9F /* ParentShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52A4856BD5B0B951BF631AC /* ParentShell.swift */; };
 		C8D0C125ADC3E685BA7086D0 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD042EC1F3A9877B9332125F /* AppModel.swift */; };
+		C926E74468240382FFC0EFBD /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4F8EAFF2673BD7E3C5F6F2B /* Shortcuts.swift */; };
 		CAC3D57075177414E4C6A8E2 /* SharedContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E77854333256D9AB3BBF98 /* SharedContainer.swift */; };
 		CB751E871A64F249AA33303C /* IntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D664CF89A8A03CA17CA5BF /* IntroView.swift */; };
 		CC5F579FDA0B808AEF655AAC /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3121FFC4CFFC9958C02D5506 /* Feedback.swift */; };
@@ -330,8 +334,10 @@
 		E0004B3616C540D6D04D4B93 /* DeviceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfo.swift; sourceTree = "<group>"; };
 		E42EA0C7F98EFD761735D33B /* FamilyMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyMapView.swift; sourceTree = "<group>"; };
 		E52A4856BD5B0B951BF631AC /* ParentShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentShell.swift; sourceTree = "<group>"; };
+		EABD9F1AA72889628B105973 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		EBB901C09A8EDD70E0122F95 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		ED21D42C3D3A74D0EE1BA489 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		F4F8EAFF2673BD7E3C5F6F2B /* Shortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		FA5E65F0550D87F6AF8BBF6B /* FamilyFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyFlowTests.swift; sourceTree = "<group>"; };
 		FB11DC78519A30F4DEE51D97 /* KidGuardWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KidGuardWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		FD042EC1F3A9877B9332125F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -464,6 +470,7 @@
 		50C43C0FD03AC2769A111151 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				EABD9F1AA72889628B105973 /* AppShortcuts.xcstrings */,
 				EBB901C09A8EDD70E0122F95 /* Assets.xcassets */,
 				349525D35E8140B0E0A297E2 /* Localizable.xcstrings */,
 				1FBEDEE41863115B4864D13E /* PrivacyInfo.xcprivacy */,
@@ -506,6 +513,7 @@
 			children = (
 				FD042EC1F3A9877B9332125F /* AppModel.swift */,
 				ED21D42C3D3A74D0EE1BA489 /* RootView.swift */,
+				F4F8EAFF2673BD7E3C5F6F2B /* Shortcuts.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -992,6 +1000,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3815D1911C8CA39B7CC21300 /* AppShortcuts.xcstrings in Resources */,
 				0C9A07EF0A71546A5EF61666 /* Assets.xcassets in Resources */,
 				9D5504460831AC2CB0DAD400 /* InfoPlist.xcstrings in Resources */,
 				877B6BDFA6C3DF9066CF70D6 /* Localizable.xcstrings in Resources */,
@@ -1021,6 +1030,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7E20952684E6936B2AB8C5CE /* AppShortcuts.xcstrings in Resources */,
 				7374C6B5D89946E9B83B47BB /* Assets.xcassets in Resources */,
 				0974CD5EABA689B859BE9639 /* InfoPlist.xcstrings in Resources */,
 				F23DA86861838F8B1AC5C24F /* Localizable.xcstrings in Resources */,
@@ -1103,6 +1113,7 @@
 				A878424892053B409D71DA18 /* SettingsView.swift in Sources */,
 				6DA30988D7CDF80D27083986 /* SharedContainer.swift in Sources */,
 				F69CCC4D053E10CD21FF5624 /* ShieldMark.swift in Sources */,
+				314304D0B392A8325FB784B0 /* Shortcuts.swift in Sources */,
 				ED6A064A4C115B911119747D /* Theme.swift in Sources */,
 				0E93AB43FE6070F4E6DE1023 /* WarningText.swift in Sources */,
 				D3AB6F9A13149057740C871E /* WelcomeView.swift in Sources */,
@@ -1160,6 +1171,7 @@
 				D6737EE9FA3CFCB6EC8E3A27 /* SettingsView.swift in Sources */,
 				FF463ECB9812C8BC3E6CB228 /* SharedContainer.swift in Sources */,
 				1E2E8AB21D3BCCAE7E58826B /* ShieldMark.swift in Sources */,
+				C926E74468240382FFC0EFBD /* Shortcuts.swift in Sources */,
 				FEE3CD6E902AE7E852FDD856 /* Theme.swift in Sources */,
 				7EC51B46E7D78E4DA8A4D569 /* WarningText.swift in Sources */,
 				00A2897F206A704183F67159 /* WelcomeView.swift in Sources */,

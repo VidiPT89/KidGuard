@@ -15,6 +15,12 @@
             "state": "translated",
             "value": "A KidGuard usa a câmara para ler o código de emparelhamento no ecrã dos pais."
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard usa a câmara para ler o código de emparelhamento no ecrã dos pais."
+          }
         }
       }
     },
@@ -28,6 +34,12 @@
           }
         },
         "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard usa o Face ID como alternativa rápida ao PIN parental."
+          }
+        },
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "A KidGuard usa o Face ID como alternativa rápida ao PIN parental."
@@ -49,6 +61,12 @@
             "state": "translated",
             "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais, mesmo com a aplicação fechada, para saberem que chegaste bem."
+          }
         }
       }
     },
@@ -62,6 +80,12 @@
           }
         },
         "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A KidGuard partilha a localização deste dispositivo com os pais."
+          }
+        },
+        "pt-BR": {
           "stringUnit": {
             "state": "translated",
             "value": "A KidGuard partilha a localização deste dispositivo com os pais."

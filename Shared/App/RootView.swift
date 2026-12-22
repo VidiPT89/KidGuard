@@ -75,6 +75,8 @@ struct RootView: View {
         .animation(Theme.Motion.smooth, value: model.stage)
         .onChange(of: model.preferences.language) { model.languageChanged() }
         .onAppear { [router] in Notifier.shared.attach { router.open($0, child: $1) } }
+        // Siri learns the children's names for "Give Matilde more time"; sample families stay out of it.
+        .task(id: model.isDemo ? [] : model.children.map(\.name)) { KidGuardShortcuts.updateAppShortcutParameters() }
         .onChange(of: phase) { _, value in
             if value == .active { Task { await model.refresh() } }
         }

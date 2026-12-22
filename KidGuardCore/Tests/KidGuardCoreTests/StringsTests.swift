@@ -32,7 +32,9 @@ import Testing
         let all = try Self.catalogue(path)
         #expect(!all.isEmpty)
         for (key, values) in all {
-            #expect(Set(values.keys) == ["en", "pt-PT"], "\(key)")
+            #expect(Set(values.keys) == ["en", "pt-PT", "pt-BR"], "\(key)")
+            // Siri needs a pt-BR folder; it carries the European text so nothing falls back to English.
+            #expect(values["pt-BR"] == values["pt-PT"], "\(key)")
             for value in values.values { #expect(!value.trimmingCharacters(in: .whitespaces).isEmpty, "\(key) is empty") }
             let formats = values.mapValues { Self.matches("(%[0-9$]*[@d])", in: $0) }
             #expect(formats["en"] == formats["pt-PT"], "\(key) takes different arguments in each language")
@@ -45,7 +47,9 @@ import Testing
         // Keys put together at run time, such as "nav.\(rawValue)".
         let prefixes = Self.matches("\"([a-zA-Z.]+\\.)\\\\\\(", in: Self.sources)
         let literals = Set(Self.matches("\"([a-zA-Z0-9]+(?:\\.[a-zA-Z0-9]+)+)\"", in: Self.sources))
-        for key in all { #expect(literals.contains(key) || prefixes.contains { key.hasPrefix($0) }, "\(key) is never shown") }
+        // Shortcuts summaries are keyed by their English text, with ${parameter} in place of each value.
+        let summaries = Set(Self.matches("Summary\\(\"([^\"]+)\"\\)", in: Self.sources).map { $0.replacingOccurrences(of: #"\\\(\\\.\$(\w+)\)"#, with: "${$1}", options: .regularExpression) })
+        for key in all { #expect(literals.contains(key) || summaries.contains(key) || prefixes.contains { key.hasPrefix($0) }, "\(key) is never shown") }
     }
 
     @Test func portugueseIsEuropean() throws {
