@@ -74,6 +74,7 @@ struct RootView: View {
         .animation(Theme.Motion.smooth, value: model.preferences.appearance)
         .animation(Theme.Motion.smooth, value: model.stage)
         .onChange(of: model.preferences.language) { model.languageChanged() }
+        .onAppear { [router] in Notifier.shared.attach { router.open($0, child: $1) } }
         .onChange(of: phase) { _, value in
             if value == .active { Task { await model.refresh() } }
         }
