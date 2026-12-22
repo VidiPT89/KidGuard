@@ -19,7 +19,7 @@
 - ✅ One app, two roles: a parent dashboard and a child mode, on iPhone, iPad and Mac
 - ✅ A card per child: today's screen time, current state, battery and last known location, with Pause now and +15 min one tap away, and Pause everyone for dinner or family time
 - ✅ Daily limits for each day of the week, and schedules for bedtime, school and study that run on the child's device even with no network
-- ✅ Ready-made schedules, copying from one child to another, and a school holidays switch that rests school and study until the day you choose
+- ✅ Ready-made schedules, copying from one child to another, and a school holidays switch that rests school and study until the day you choose, and **Just for today** to move or skip one schedule for a single day
 - ✅ Fair warnings: the child is told 15, 5 and 1 minute before the day's time ends, and 5 minutes before a group's limit or a schedule
 - ✅ Honest changes: the parent sees when a new rule is still waiting for the child's device to confirm it
 - ✅ App groups with a name, an icon and a colour, each one allowed, limited or blocked, plus apps that are always allowed
@@ -28,8 +28,9 @@
 - ✅ A family map with every child, the accuracy and the time of the reading, and a button to ask for a fresh location
 - ✅ Places such as Home and School with an adjustable radius, and alerts when a child arrives or leaves
 - ✅ The day's route as a timeline, kept for 30 days, 7 days or not at all
-- ✅ Missions: tasks set by the parent that pay extra minutes once approved
+- ✅ Missions: tasks set by the parent that pay extra minutes once approved, done once or repeated every day, on school days or on the days you pick
 - ✅ Requests: the child says how much time and for what, and can cancel; the parent answers in one tap, or straight from the alert with +15 min, +30 min or Decline
+- ✅ Shortcuts and Siri: **Time left**, **Give extra time**, **Pause everyone** and **Resume everyone**, on iPhone, iPad and Mac. Giving time and pausing only work on a parent's device, unlocked
 - ✅ Alerts that lead somewhere: tapping one opens the request, the map or the missions of that child
 - ✅ Talk about a rule: the child says in their own words what is not working, and the parent replies
 - ✅ Check-in and a press-and-hold SOS that sends the location with a priority alert, next to trusted contacts the child can call
@@ -40,9 +41,10 @@
 - ✅ Rules in a file: keep a copy or use them for another child, with no names, places or use inside
 - ✅ The child's day as a strip, with what is on now and what comes next
 - ✅ Help and the state of this device's permissions in Settings
+- ✅ A note on Home when a device in the family still runs an older KidGuard, which could undo newer kinds of changes when it saves
 - ✅ Nothing hidden: the child always sees what is shared, and the app never reads messages, records calls, captures the screen or listens to the microphone
 - ✅ Parent PIN with optional Face ID or Touch ID
-- ✅ Menu bar companion on the Mac and widgets with the time left
+- ✅ Menu bar companion on the Mac and widgets with the time left, plus Lock Screen widgets on iPhone and iPad (time left for the child, requests waiting for the parent)
 - ✅ Demo mode with a sample family, clearly labelled, to explore the app before pairing a device
 - ✅ A short opening presentation, then straight into the app
 - ✅ Runtime language switch: Português (PT-PT) and English, independent of the system language
@@ -113,7 +115,7 @@ Run the core checks:
 ./scripts/test.sh
 ```
 
-The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, who may write rules, temporary blocks, extra time that runs past midnight, location history in events, rules files, and that every user-facing string exists in both languages.
+The checks cover time left and daily limits, schedules across midnight and clock changes, the minutes balance from missions, geofence entry and exit, the life of a request, conflict resolution, the PIN and its lockout, location history retention, warnings before time ends, school holidays, overlapping schedules, confirmation by the child's device, who may write rules, temporary blocks, extra time that runs past midnight, location history in events, rules files, schedules changed just for today, missions that repeat, and that every user-facing string exists in both languages.
 
 Run the UI tests:
 

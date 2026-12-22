@@ -108,3 +108,24 @@ You need a third Apple Account, not used by any child's device.
 - [ ] On a child's Mac, `security delete-generic-password` cannot reset the count of wrong PIN tries (signed build only)
 - [ ] Signing in with another Apple Account on a child's device keeps the rules and stops syncing, the parent sees it as interrupted, and signing back in with the first account resumes
 - [ ] A parent refusing a device sends the child's device back to the code screen with a message
+
+## Just for today and the Lock Screen
+
+- [ ] Bedtime moved later just for today: the child's iPhone stays open until the new start, closes then with KidGuard not running, and opens at the new end
+- [ ] Bedtime moved earlier just for today closes the child's iPhone at the new time, and the next evening the usual time is back
+- [ ] **Not today** on a schedule that is under way opens the child's device within a minute, and on the child's Mac too
+- [ ] The five-minute warning comes five minutes before a schedule moved just for today, and not at its usual time
+- [ ] On a child's iPhone, the Lock Screen widget shows the time left, and the hourglass ring fills as time is used
+- [ ] On a parent's iPhone, the Lock Screen widget shows the requests waiting and clears once they are answered
+- [ ] Children's names on the Lock Screen widget are hidden while the iPhone is locked, if the system's privacy setting asks for it
+
+## Repeating missions, Shortcuts and Siri
+
+- [ ] A daily mission approved today comes back tomorrow on the child's device, and cannot be marked done before its day
+- [ ] Two parents approving the same repeating mission at once make only one copy for the next day
+- [ ] Deleting the open copy of a repeating mission stops it coming back
+- [ ] The four KidGuard actions appear in the Shortcuts app on iPhone, iPad and Mac (needs a signed build)
+- [ ] "Give extra time" and "Pause everyone" ask to unlock the iPhone first, and refuse on a child's device
+- [ ] Siri answers "Quanto tempo falta na KidGuard" in Portuguese and "How much time is left in KidGuard" in English
+- [ ] "Dar mais tempo a Matilde na KidGuard" knows the children's names after the app was opened once
+- [ ] The new icon looks right on the Home Screen, in Settings, in the Mac Dock and in Spotlight
