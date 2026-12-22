@@ -20,9 +20,17 @@ final class MonitorExtension: DeviceActivityMonitor {
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        ScreenTimeRules.applyShields()
         // Several pauses, grants and blocks can end at different times, and only the first was being watched.
-        if ScreenTimeRules.endReached(activity) { try? ScreenTimeRules.startMonitoring() }
+        if ScreenTimeRules.endReached(activity) {
+            // The system may wake the extension a moment early; looking a few seconds ahead keeps a moved bedtime
+            // from being judged just before it starts, and then never looked at again.
+            let soon = Date().addingTimeInterval(3)
+            ScreenTimeRules.applyShields(now: soon)
+            try? ScreenTimeRules.startMonitoring(now: soon)
+            ScreenTimeRules.movedScheduleComing(now: soon).map(warn)
+        } else {
+            ScreenTimeRules.applyShields()
+        }
     }
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {

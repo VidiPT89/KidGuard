@@ -162,7 +162,10 @@ enum ScreenTimeRules {
                 warningTime: DateComponents(minute: TimeWarning.scheduleMark)))
         }
         if let until = input.rules.pause?.until { watchEnd(until, as: pause, now: now, center: center) }
-        if let end = input.rules.groups.compactMap({ $0.activeBlock(at: now) }).min() { watchEnd(end, as: block, now: now, center: center) }
+        // The system allows no more activities, so the block's timer also wakes the device where a schedule
+        // was moved just for today: the usual times are watched above, the moved ones are not.
+        let moved = RuleEngine(calendar: calendar).changeMoments(input.rules, after: now, warningMinutes: TimeWarning.scheduleMark).first
+        if let end = (input.rules.groups.compactMap({ $0.activeBlock(at: now) }) + [moved].compactMap { $0 }).min() { watchEnd(end, as: block, now: now, center: center) }
         if let end = input.grants.filter({ $0.isRunning(at: now) }).map({ $0.createdAt.addingTimeInterval(Double($0.minutes) * 60) }).min() {
             watchEnd(end, as: grant, now: now, center: center)
         }
@@ -212,9 +215,18 @@ enum ScreenTimeRules {
         return TimeWarning.due(from: before, at: now, to: after, now: now)
     }
 
+    /// A schedule moved just for today, about to start. The usual warning comes at the usual time, so this one
+    /// is told when the block's timer wakes the extension a few minutes before the new time.
+    static func movedScheduleComing(now: Date = Date()) -> TimeWarning? {
+        guard let status = status(now: now), !status.isBlocked, let next = status.next, RuleEngine(calendar: calendar).isMoved(next),
+              next.start.timeIntervalSince(now) <= Double(TimeWarning.scheduleMark * 60 + 60) else { return nil }
+        return .schedule(next, minutes: TimeWarning.scheduleMark)
+    }
+
     /// The schedule about to start, unless today is not one of its days or the screen is already closed.
     static func scheduleComing(_ activity: DeviceActivityName, now: Date = Date()) -> TimeWarning? {
         guard let status = status(now: now), !status.isBlocked, let next = status.next, activity.rawValue == "schedule|\(next.schedule.id)",
+              !RuleEngine(calendar: calendar).isMoved(next),
               next.start.timeIntervalSince(now) <= Double(TimeWarning.scheduleMark * 60 + 60) else { return nil }
         return .schedule(next, minutes: TimeWarning.scheduleMark)
     }

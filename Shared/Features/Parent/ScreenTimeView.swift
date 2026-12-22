@@ -10,6 +10,7 @@ struct ScreenTimeView: View {
     @Environment(\.horizontalSizeClass) private var width
     #endif
     @State private var editing: Schedule?
+    @State private var changing: DayChangeEditor.Target?
 
     var body: some View {
         Screen {
@@ -41,6 +42,9 @@ struct ScreenTimeView: View {
         }
         .sheet(item: $editing) { schedule in
             if let child = router.child(in: model) { ScheduleEditor(child: child, schedule: schedule) }
+        }
+        .sheet(item: $changing) { target in
+            if let child = router.child(in: model) { DayChangeEditor(child: child, schedule: target.schedule, day: target.day) }
         }
     }
 
@@ -167,6 +171,7 @@ struct ScreenTimeView: View {
     private func schedules(_ child: ChildProfile) -> some View {
         let others = model.children.filter { $0.id != child.id && !$0.rules.schedules.isEmpty }
         let isFull = child.rules.schedules.count >= RulesFile.maximumSchedules
+        let engine = RuleEngine(calendar: model.calendar)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
             Row {
                 SectionTitle(t("time.schedules"))
@@ -201,6 +206,11 @@ struct ScreenTimeView: View {
                                 Text(schedule.title).font(.headline)
                                 Text("\(Format.time(schedule.start)) – \(Format.time(schedule.end)) · \(Format.days(schedule.days))")
                                     .font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.leading)
+                                if let day = engine.changeableDay(of: schedule, in: child.rules, now: model.now), let change = child.rules.change(of: schedule.id, on: day) {
+                                    Label(DayChangeEditor.describe(change), systemImage: "calendar.badge.clock")
+                                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.brand)
+                                        .accessibilityIdentifier("today-label-\(schedule.id)")
+                                }
                             }
                             Spacer(minLength: 0)
                         }
@@ -208,6 +218,13 @@ struct ScreenTimeView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(t("common.edit"))
+                    // The day is fixed when the sheet opens, so a clock passing 07:00 meanwhile cannot move the edit to another night.
+                    if let day = engine.changeableDay(of: schedule, in: child.rules, now: model.now) {
+                        Button { changing = .init(schedule: schedule, day: day) } label: { Image(systemName: "calendar.badge.clock") }
+                            .buttonStyle(RoundIcon())
+                            .accessibilityLabel(t("today.change.for", schedule.title))
+                            .accessibilityIdentifier("today-\(schedule.id)")
+                    }
                     Toggle(schedule.title, isOn: Binding { schedule.isEnabled } set: { value in
                         model.update(child) { item in
                             if let index = item.rules.schedules.firstIndex(where: { $0.id == schedule.id }) { item.rules.schedules[index].isEnabled = value }
@@ -334,7 +351,7 @@ struct ScheduleEditor: View {
                 }
                 if exists {
                     Section {
-                        ConfirmedDelete(t("common.delete"), question: t("schedule.delete.ask", schedule.name)) {
+                        ConfirmedDelete(t("common.delete"), question: t("schedule.delete.ask", schedule.title)) {
                             model.update(child) { $0.rules.schedules.removeAll { $0.id == schedule.id } }
                             dismiss()
                         }
@@ -374,6 +391,103 @@ struct ScheduleEditor: View {
         Binding { schedule[keyPath: path].date(on: Date(), calendar: .current) } set: { date in
             let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
             schedule[keyPath: path] = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+        }
+    }
+}
+
+/// Changes one schedule for a single day. The next day it is back as usual by itself.
+struct DayChangeEditor: View {
+    enum Choice: Hashable { case usual, times, rest }
+    struct Target: Identifiable {
+        let schedule: Schedule
+        let day: DayKey
+        var id: String { "\(schedule.id)|\(day)" }
+    }
+
+    let child: ChildProfile
+    let schedule: Schedule
+    let day: DayKey
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var choice = Choice.usual
+    @State private var start = TimeOfDay(0)
+    @State private var end = TimeOfDay(0)
+
+    static func describe(_ change: ScheduleChange) -> String {
+        guard let start = change.start, let end = change.end else { return t("today.label.rest") }
+        return t("today.label.times", "\(Format.time(start)) – \(Format.time(end))")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(t("today.change"), selection: $choice) {
+                        Text(t("today.usual")).tag(Choice.usual)
+                        Text(t("today.times")).tag(Choice.times)
+                        Text(t("today.rest")).tag(Choice.rest)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("today-choice")
+                } header: {
+                    Text(verbatim: "\(schedule.title) · \(Format.time(schedule.start)) – \(Format.time(schedule.end))")
+                } footer: {
+                    Text(t("today.change.help")).foregroundStyle(Theme.secondary)
+                }
+                if choice == .times {
+                    Section {
+                        DatePicker(t("schedule.start"), selection: time($start), displayedComponents: .hourAndMinute)
+                        DatePicker(t("schedule.end"), selection: time($end), displayedComponents: .hourAndMinute)
+                    } footer: {
+                        Text(isTooShort ? t("schedule.short") : end <= start ? t("schedule.overnight") : "")
+                            .foregroundStyle(isTooShort ? Theme.danger : Theme.secondary)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(t("today.change"))
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(t("common.cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(t("common.save")) { save(); dismiss() }
+                        .disabled(choice == .times && isTooShort)
+                        .accessibilityIdentifier("today-save")
+                }
+            }
+        }
+        .environment(\.locale, model.preferences.language.locale)
+        .sheetFrame()
+        .onAppear {
+            let change = child.rules.change(of: schedule.id, on: day)
+            start = change?.start ?? schedule.start
+            end = change?.end ?? schedule.end
+            choice = change.map { $0.skips ? .rest : .times } ?? .usual
+        }
+    }
+
+    /// Screen Time does not follow anything shorter than fifteen minutes, and the same start and end would mean a whole day.
+    private var isTooShort: Bool {
+        let length = (end.minutes - start.minutes + 1440) % 1440
+        return length < 15
+    }
+
+    private func save() {
+        Feedback.play(.success)
+        let change: ScheduleChange? = switch choice {
+        case .usual: nil
+        case .rest: ScheduleChange(scheduleID: schedule.id, day: day)
+        case .times: start == schedule.start && end == schedule.end ? nil : ScheduleChange(scheduleID: schedule.id, day: day, start: start, end: end)
+        }
+        let yesterday = model.calendar.date(byAdding: .day, value: -1, to: model.now) ?? model.now
+        model.update(child) { $0.rules.setChange(change, of: schedule.id, on: day, keepingFrom: DayKey(yesterday, calendar: model.calendar)) }
+    }
+
+    private func time(_ value: Binding<TimeOfDay>) -> Binding<Date> {
+        Binding { value.wrappedValue.date(on: Date(), calendar: .current) } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            value.wrappedValue = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
         }
     }
 }

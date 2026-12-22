@@ -46,6 +46,23 @@ extension Schedule {
     }
 }
 
+/// One schedule, different on a single day: later to bed on a special evening, or no study on a day off.
+/// The day after, the schedule is back as usual without anyone touching it.
+public struct ScheduleChange: Codable, Hashable, Sendable {
+    public var scheduleID: String
+    /// The day the changed window starts, so a bedtime past midnight still belongs to the evening.
+    public var day: DayKey
+    /// Both nil: the schedule rests that day.
+    public var start: TimeOfDay?
+    public var end: TimeOfDay?
+
+    public init(scheduleID: String, day: DayKey, start: TimeOfDay? = nil, end: TimeOfDay? = nil) {
+        self.scheduleID = scheduleID; self.day = day; self.start = start; self.end = end
+    }
+
+    public var skips: Bool { start == nil || end == nil }
+}
+
 public enum GroupPolicy: Codable, Hashable, Sendable {
     case allowed, limited(minutes: Int), blocked, alwaysAllowed
 }
@@ -128,6 +145,27 @@ public struct RuleSet: Codable, Hashable, Sendable {
     public var pause: Pause?
     /// School holidays: school and study schedules stay quiet until this moment.
     public var holidayUntil: Date?
+    /// Stored as optional so rules saved before these existed still read.
+    private var dayChanges: [ScheduleChange]?
+    public static let maximumChanges = 32
+
+    /// Changes for a single day. Old ones do no harm and are tidied away when another is made.
+    public var changes: [ScheduleChange] {
+        get { dayChanges ?? [] }
+        set { dayChanges = newValue.isEmpty ? nil : Array(newValue.suffix(Self.maximumChanges)) }
+    }
+
+    public func change(of scheduleID: String, on day: DayKey) -> ScheduleChange? {
+        changes.last { $0.scheduleID == scheduleID && $0.day == day }
+    }
+
+    /// Sets or clears one day's change, forgetting those older than `oldest`.
+    public mutating func setChange(_ change: ScheduleChange?, of scheduleID: String, on day: DayKey, keepingFrom oldest: DayKey) {
+        let known = Set(schedules.map(\.id))
+        var list = changes.filter { $0.day >= oldest && known.contains($0.scheduleID) && !($0.scheduleID == scheduleID && $0.day == day) }
+        if let change { list.append(change) }
+        changes = list
+    }
 
     public init(dailyLimits: [Weekday: Int] = [:], schedules: [Schedule] = [], groups: [AppGroup] = [],
                 web: WebFilter = WebFilter(), pause: Pause? = nil, holidayUntil: Date? = nil) {

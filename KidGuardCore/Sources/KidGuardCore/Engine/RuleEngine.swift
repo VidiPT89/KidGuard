@@ -78,7 +78,7 @@ public struct RuleEngine: Sendable {
         let state: RuleStatus.State
         if let pause = rules.pause, pause.isActive(at: now) {
             state = .paused(until: pause.until)
-        } else if let window = activeWindow(rules.schedules, now: now, holidayUntil: rules.holidayUntil),
+        } else if let window = activeWindow(rules.schedules, now: now, holidayUntil: rules.holidayUntil, changes: rules.changes),
                   !grants.contains(where: { $0.groupID == nil && $0.createdAt >= window.start && $0.isRunning(at: now) }) {
             state = .schedule(window)
         } else if remaining == 0 {
@@ -87,43 +87,97 @@ public struct RuleEngine: Sendable {
             state = .free
         }
         return RuleStatus(state: state, used: used, allowance: allowance, extra: extra, remaining: remaining,
-                          groups: groups, next: nextWindow(rules.schedules, after: now, holidayUntil: rules.holidayUntil))
+                          groups: groups, next: nextWindow(rules.schedules, after: now, holidayUntil: rules.holidayUntil, changes: rules.changes))
     }
 
     /// The window in force. With overlapping schedules, the one that ends last wins, so nothing opens in between.
-    public func activeWindow(_ schedules: [Schedule], now: Date, holidayUntil: Date? = nil) -> ScheduleWindow? {
-        windows(schedules, around: now, days: -1...0, holidayUntil: holidayUntil)
+    public func activeWindow(_ schedules: [Schedule], now: Date, holidayUntil: Date? = nil, changes: [ScheduleChange] = []) -> ScheduleWindow? {
+        windows(schedules, around: now, days: -1...0, holidayUntil: holidayUntil, changes: changes)
             .filter { $0.start <= now && now < $0.end }
             .max { $0.end < $1.end }
     }
 
-    public func nextWindow(_ schedules: [Schedule], after now: Date, holidayUntil: Date? = nil) -> ScheduleWindow? {
-        windows(schedules, around: now, days: 0...7, holidayUntil: holidayUntil).filter { $0.start > now }.min { $0.start < $1.start }
+    public func nextWindow(_ schedules: [Schedule], after now: Date, holidayUntil: Date? = nil, changes: [ScheduleChange] = []) -> ScheduleWindow? {
+        windows(schedules, around: now, days: 0...7, holidayUntil: holidayUntil, changes: changes).filter { $0.start > now }.min { $0.start < $1.start }
     }
 
     /// What the day looks like: every window that touches it, cut at both midnights.
     public func today(_ rules: RuleSet, now: Date) -> [ScheduleWindow] {
         let start = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
-        return windows(rules.schedules, around: now, days: -1...0, holidayUntil: rules.holidayUntil)
+        return windows(rules.schedules, around: now, days: -1...0, holidayUntil: rules.holidayUntil, changes: rules.changes)
             .filter { $0.end > start && $0.start < end }
             .map { ScheduleWindow(schedule: $0.schedule, start: max($0.start, start), end: min($0.end, end)) }
             .sorted { ($0.start, $0.end) < ($1.start, $1.end) }
     }
 
-    private func windows(_ schedules: [Schedule], around now: Date, days: ClosedRange<Int>, holidayUntil: Date?) -> [ScheduleWindow] {
+    /// The day a "just for today" change of this schedule is about: the evening under way, or else what is
+    /// still to come today. Nil when the schedule has nothing left today.
+    public func changeableDay(of schedule: Schedule, in rules: RuleSet, now: Date) -> DayKey? {
+        guard schedule.isEnabled else { return nil }
         let today = calendar.startOfDay(for: now)
-        return days.flatMap { offset -> [ScheduleWindow] in
+        for offset in -1...0 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            let key = DayKey(day, calendar: calendar)
+            let usual = windows([schedule], around: now, days: offset...offset, holidayUntil: rules.holidayUntil, changes: [])
+            let changed = rules.change(of: schedule.id, on: key).map { windows([schedule], around: now, days: offset...offset, holidayUntil: rules.holidayUntil, changes: [$0]) } ?? []
+            if (usual + changed).contains(where: { $0.end > now }) { return key }
+        }
+        return nil
+    }
+
+    /// Where changed windows start and end, and optionally the warning a few minutes before a changed start.
+    /// The usual times already wake a child's device each day; these do not.
+    public func changeMoments(_ rules: RuleSet, after now: Date, warningMinutes: Int = 0) -> [Date] {
+        guard !rules.changes.isEmpty else { return [] }
+        let changed = Set(rules.changes.filter { !$0.skips }.map { "\($0.scheduleID)|\($0.day)" })
+        return occurrences(rules.schedules, around: now, days: -1...1, holidayUntil: rules.holidayUntil, changes: rules.changes)
+            .filter { changed.contains("\($0.window.schedule.id)|\($0.day)") }
+            .flatMap { item -> [Date] in
+                let warning = warningMinutes > 0 ? [item.window.start.addingTimeInterval(-Double(warningMinutes) * 60)] : []
+                return warning + [item.window.start, item.window.end]
+            }
+            .filter { $0 > now }
+            .sorted()
+    }
+
+    /// Whether a window starts at another time than its schedule's usual one, because of a change for the day.
+    public func isMoved(_ window: ScheduleWindow) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: window.start)
+        return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0) != window.schedule.start
+    }
+
+    private func windows(_ schedules: [Schedule], around now: Date, days: ClosedRange<Int>, holidayUntil: Date?, changes: [ScheduleChange] = []) -> [ScheduleWindow] {
+        occurrences(schedules, around: now, days: days, holidayUntil: holidayUntil, changes: changes).map(\.window)
+    }
+
+    /// Each window with the day it belongs to, which for a bedtime moved past midnight is the evening before.
+    private func occurrences(_ schedules: [Schedule], around now: Date, days: ClosedRange<Int>, holidayUntil: Date?, changes: [ScheduleChange]) -> [(day: DayKey, window: ScheduleWindow)] {
+        let today = calendar.startOfDay(for: now)
+        return days.flatMap { offset -> [(day: DayKey, window: ScheduleWindow)] in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let following = calendar.date(byAdding: .day, value: 1, to: day) else { return [] }
             let weekday = Weekday(day, calendar: calendar)
+            let key = DayKey(day, calendar: calendar)
             return schedules.compactMap { schedule in
                 guard schedule.isEnabled, schedule.days.contains(weekday) else { return nil }
-                let start = schedule.start.date(on: day, calendar: calendar)
-                let end = schedule.end.date(on: schedule.end <= schedule.start ? following : day, calendar: calendar)
+                var times = (schedule.start, schedule.end)
+                var first = day, next = following
+                if let change = changes.last(where: { $0.scheduleID == schedule.id && $0.day == key }) {
+                    guard let start = change.start, let end = change.end else { return nil }
+                    times = (start, end)
+                    // An evening schedule moved to 00:30 means that night, after midnight, not the morning already gone.
+                    let noon = TimeOfDay(12)
+                    if schedule.end <= schedule.start, schedule.start >= noon, start < noon,
+                       let after = calendar.date(byAdding: .day, value: 1, to: following) {
+                        first = following; next = after
+                    }
+                }
+                let start = times.0.date(on: first, calendar: calendar)
+                let end = times.1.date(on: times.1 <= times.0 ? next : first, calendar: calendar)
                 let isSchoolTime = schedule.kind == .school || schedule.kind == .study
                 if isSchoolTime, let holidayUntil, start < holidayUntil { return nil }
-                return ScheduleWindow(schedule: schedule, start: start, end: end)
+                return (key, ScheduleWindow(schedule: schedule, start: start, end: end))
             }
         }
     }
