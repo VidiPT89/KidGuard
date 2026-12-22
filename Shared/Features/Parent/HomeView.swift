@@ -4,6 +4,10 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    #if os(iOS)
+    /// Tabs show whenever the window is narrow, an iPad in Split View included, so these follow the width too.
+    @Environment(\.horizontalSizeClass) private var width
+    #endif
     @State private var isAdding = false
     @State private var pairing: ChildProfile?
     @State private var confirming: Device?
@@ -41,16 +45,21 @@ struct HomeView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 310), spacing: Theme.Space.l, alignment: .top)], spacing: Theme.Space.l) {
                     ForEach(model.children) { ChildCard(child: $0) { pairing = $0 } }
                 }
-                Button { isAdding = true } label: { Label(t("child.add"), systemImage: "plus") }.buttonStyle(SoftButton())
+                FlowLayout(spacing: Theme.Space.s) {
+                    if model.children.count > 1 {
+                        PauseButton(everyone: model.children, isPaused: model.children.allSatisfy { $0.rules.pause?.isActive(at: model.now) == true })
+                    }
+                    Button { isAdding = true } label: { Label(t("child.add"), systemImage: "plus") }.buttonStyle(SoftButton())
+                }
             }
             #if os(iOS)
-            if UIDevice.current.userInterfaceIdiom == .phone { SyncFooter() }
+            if width == .compact { SyncFooter() }
             #endif
         }
         .refreshable { await model.refresh() }
         .toolbar {
             #if os(iOS)
-            if UIDevice.current.userInterfaceIdiom == .phone {
+            if width == .compact {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { router.open(.activity) } label: { Label(Destination.activity.title, systemImage: Destination.activity.symbol) }
                     Button { router.open(.report) } label: { Label(Destination.report.title, systemImage: Destination.report.symbol) }
@@ -234,32 +243,50 @@ struct WaitingNote: View {
 }
 
 struct PauseButton: View {
-    let child: ChildProfile
+    let children: [ChildProfile]
     let isPaused: Bool
+    /// One child's card, or the whole family at dinner or family time.
+    var isEveryone = false
+    var id: String
     @Environment(AppModel.self) private var model
+
+    init(child: ChildProfile, isPaused: Bool) {
+        children = [child]
+        self.isPaused = isPaused
+        id = child.id
+    }
+
+    init(everyone: [ChildProfile], isPaused: Bool) {
+        children = everyone
+        self.isPaused = isPaused
+        isEveryone = true
+        id = "everyone"
+    }
 
     var body: some View {
         if isPaused {
-            Button { model.resume(child) } label: { Label(t("pause.resume"), systemImage: "play.fill") }
-                .buttonStyle(SoftButton(color: Theme.good, isWide: true))
-                .accessibilityIdentifier("resume-\(child.id)")
+            Button { children.forEach(model.resume) } label: { Label(t(isEveryone ? "pause.resumeAll" : "pause.resume"), systemImage: "play.fill") }
+                .buttonStyle(SoftButton(color: Theme.good, isWide: !isEveryone))
+                .accessibilityIdentifier("resume-\(id)")
         } else {
             Menu {
-                Button(t("pause.30")) { model.pause(child, minutes: 30) }
-                Button(t("pause.60")) { model.pause(child, minutes: 60) }
-                Button(t("pause.120")) { model.pause(child, minutes: 120) }
-                Button(t("pause.until")) { model.pause(child, minutes: nil) }
+                Button(t("pause.30")) { pause(30) }
+                Button(t("pause.60")) { pause(60) }
+                Button(t("pause.120")) { pause(120) }
+                Button(t("pause.until")) { pause(nil) }
             } label: {
-                Label(t("pause.now"), systemImage: "pause.fill")
+                Label(t(isEveryone ? "pause.all" : "pause.now"), systemImage: "pause.fill")
             }
             #if os(macOS)
             .menuStyle(.button)
             #endif
-            .buttonStyle(SoftButton(color: Theme.danger, isWide: true))
+            .buttonStyle(SoftButton(color: Theme.danger, isWide: !isEveryone))
             .menuIndicator(.hidden)
-            .accessibilityIdentifier("pause-\(child.id)")
+            .accessibilityIdentifier("pause-\(id)")
         }
     }
+
+    private func pause(_ minutes: Int?) { children.forEach { model.pause($0, minutes: minutes) } }
 }
 
 extension Device {

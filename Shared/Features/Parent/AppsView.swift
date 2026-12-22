@@ -32,6 +32,11 @@ struct AppsView: View {
         .sheet(item: $editing) { group in
             if let child = router.child(in: model) { GroupEditor(child: child, group: group) }
         }
+        // An address typed for one child must not be added to the next one picked.
+        .onChange(of: router.childID) {
+            site = ""
+            siteError = false
+        }
     }
 
     static let symbols = ["gamecontroller.fill", "bubble.left.and.bubble.right.fill", "play.rectangle.fill", "music.note", "book.fill", "paintpalette.fill",
@@ -43,12 +48,13 @@ struct AppsView: View {
             Text(t("web.text")).font(.subheadline).foregroundStyle(Theme.secondary)
             Toggle(t("web.adult"), isOn: Binding { child.rules.web.limitsAdultContent } set: { value in model.update(child) { $0.rules.web.limitsAdultContent = value } })
                 .toggleStyle(.switch)
+            // The field gets the whole width; beside two buttons it was too narrow to read an address on a phone.
+            TextField(t("web.placeholder"), text: $site)
+                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never).keyboardType(.URL)
+                #endif
             Row {
-                TextField(t("web.placeholder"), text: $site)
-                    .textFieldStyle(.roundedBorder).autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never).keyboardType(.URL)
-                    #endif
                 Button(t("web.block")) { add(to: \.blocked, child) }.buttonStyle(SoftButton(color: Theme.danger))
                 Button(t("web.allow")) { add(to: \.allowed, child) }.buttonStyle(SoftButton(color: Theme.good))
             }
@@ -231,7 +237,7 @@ private struct GroupEditor: View {
                 }
                 if exists {
                     Section {
-                        Button(t("common.delete"), role: .destructive) {
+                        ConfirmedDelete(t("common.delete"), question: t("apps.delete.ask", group.name)) {
                             model.update(child) { $0.rules.groups.removeAll { $0.id == group.id } }
                             dismiss()
                         }

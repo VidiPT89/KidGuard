@@ -54,7 +54,8 @@ struct MissionsView: View {
                 if state == .approved {
                     Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.good).accessibilityLabel(t("mission.approved"))
                 } else {
-                    Button { model.delete(mission) } label: { Image(systemName: "trash") }.buttonStyle(RoundIcon()).accessibilityLabel(t("mission.delete", mission.title))
+                    ConfirmedDelete(question: t("mission.delete.ask", mission.title)) { model.delete(mission) } label: { Image(systemName: "trash") }
+                        .buttonStyle(RoundIcon()).accessibilityLabel(t("mission.delete", mission.title))
                 }
             }
             if state == .waiting {

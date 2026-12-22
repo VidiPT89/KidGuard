@@ -5,6 +5,10 @@ import SwiftUI
 struct ScreenTimeView: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    #if os(iOS)
+    /// Tabs show whenever the window is narrow, an iPad in Split View included, so these follow the width too.
+    @Environment(\.horizontalSizeClass) private var width
+    #endif
     @State private var editing: Schedule?
 
     var body: some View {
@@ -13,7 +17,7 @@ struct ScreenTimeView: View {
             if let child = router.child(in: model) {
                 let status = model.status(of: child)
                 #if os(iOS)
-                if UIDevice.current.userInterfaceIdiom == .phone {
+                if width == .compact {
                     Button { router.open(.apps, child: child.id) } label: {
                         HStack { Label(t("time.openApps"), systemImage: Destination.apps.symbol); Spacer(); Image(systemName: "chevron.right") }.frame(maxWidth: .infinity)
                     }
@@ -122,6 +126,7 @@ struct ScreenTimeView: View {
         withAnimation(Theme.Motion.smooth) {
             model.update(child) { item in
                 for schedule in other.rules.schedules where !item.rules.schedules.contains(where: { $0.with(id: schedule.id) == schedule }) {
+                    guard item.rules.schedules.count < RulesFile.maximumSchedules else { break }
                     item.rules.schedules.append(schedule.with(id: UUID().uuidString))
                 }
             }
@@ -161,6 +166,7 @@ struct ScreenTimeView: View {
 
     private func schedules(_ child: ChildProfile) -> some View {
         let others = model.children.filter { $0.id != child.id && !$0.rules.schedules.isEmpty }
+        let isFull = child.rules.schedules.count >= RulesFile.maximumSchedules
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
             Row {
                 SectionTitle(t("time.schedules"))
@@ -178,11 +184,14 @@ struct ScreenTimeView: View {
                     #endif
                     .menuIndicator(.hidden)
                     .buttonStyle(SoftButton())
+                    .disabled(isFull)
                     .accessibilityIdentifier("add-schedule")
                 }
             }
             if child.rules.schedules.contains(where: \.isEnabled) { DayPlan(rules: child.rules, showsList: false) }
             if child.rules.schedules.isEmpty { Text(t("time.schedules.empty")).foregroundStyle(Theme.secondary) }
+            // The system follows a limited number of schedules on the child's device; past that, one would be left out without a word.
+            if isFull { Text(t("time.schedules.full", RulesFile.maximumSchedules)).font(.footnote).foregroundStyle(Theme.secondary) }
             ForEach(child.rules.schedules) { schedule in
                 Row(spacing: Theme.Space.m) {
                     Button { editing = schedule } label: {
@@ -325,7 +334,7 @@ struct ScheduleEditor: View {
                 }
                 if exists {
                     Section {
-                        Button(t("common.delete"), role: .destructive) {
+                        ConfirmedDelete(t("common.delete"), question: t("schedule.delete.ask", schedule.name)) {
                             model.update(child) { $0.rules.schedules.removeAll { $0.id == schedule.id } }
                             dismiss()
                         }

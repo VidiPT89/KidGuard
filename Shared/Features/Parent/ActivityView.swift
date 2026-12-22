@@ -5,16 +5,20 @@ struct ActivityView: View {
     @Environment(AppModel.self) private var model
     @State private var childID: String?
 
+    private var filter: some View {
+        Picker(t("activity.filter"), selection: $childID) {
+            Text(t("activity.everyone")).tag(String?.none)
+            ForEach(model.children) { Text($0.name).tag(Optional($0.id)) }
+        }
+    }
+
     var body: some View {
         let events = model.family.events(of: childID)
         let days = Dictionary(grouping: events) { model.calendar.startOfDay(for: $0.date) }.sorted { $0.key > $1.key }
         Screen(width: 760) {
             if model.children.count > 1 {
-                Picker(t("activity.filter"), selection: $childID) {
-                    Text(t("activity.everyone")).tag(String?.none)
-                    ForEach(model.children) { Text($0.name).tag(Optional($0.id)) }
-                }
-                .pickerStyle(.segmented).labelsHidden()
+                // Past three names a segmented control cuts them short on a phone.
+                if model.children.count > 3 { filter.pickerStyle(.menu).labelsHidden() } else { filter.pickerStyle(.segmented).labelsHidden() }
             }
             if events.isEmpty { EmptyState(mood: .asleep, title: t("activity.empty.title"), message: t("activity.empty.text")).card() }
             ForEach(days, id: \.key) { day, items in
@@ -146,7 +150,7 @@ struct WeeklyReportView: View {
         let arrivals = model.family.events(of: child.id).filter { $0.topic == .arrived && $0.date > start }.count
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.l)], spacing: Theme.Space.l) {
             fact("\(missions.count)", t("report.missions"), "star.fill", Tint.amber.color)
-            fact("\(missions.reduce(0) { $0 + $1.minutes }) min", t("report.earned"), "gift.fill", Theme.good)
+            fact(Strings.duration(missions.reduce(0) { $0 + $1.minutes }), t("report.earned"), "gift.fill", Theme.good)
             fact("\(limits)", t("report.limits"), "hourglass", Theme.brand)
             fact("\(approved)", t("report.approved"), "checkmark.circle.fill", Theme.good)
             fact("\(declined)", t("report.declined"), "xmark.circle.fill", Theme.danger)

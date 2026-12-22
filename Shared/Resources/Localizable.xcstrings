@@ -290,6 +290,23 @@
         }
       }
     },
+    "apps.delete.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the group “%@”? Its apps stop following its rules."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar o grupo “%@”? As aplicações deixam de seguir as regras dele."
+          }
+        }
+      }
+    },
     "apps.edit": {
       "extractionState": "manual",
       "localizations": {
@@ -660,6 +677,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pedir mais tempo"
+          }
+        }
+      }
+    },
+    "block.askAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask again"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir outra vez"
           }
         }
       }
@@ -1085,6 +1119,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aproveita bem o tempo extra."
+          }
+        }
+      }
+    },
+    "checkin.queued": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It goes as soon as there is a connection"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segue assim que houver rede"
           }
         }
       }
@@ -2207,6 +2258,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Número de telefone"
+          }
+        }
+      }
+    },
+    "contacts.remove.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ from the trusted contacts?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover %@ dos contactos de confiança?"
           }
         }
       }
@@ -3656,6 +3724,23 @@
         }
       }
     },
+    "join.refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The parent did not accept this device. Open the invitation again with them nearby."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pai ou a mãe não aceitou este dispositivo. Abre outra vez o convite com eles por perto."
+          }
+        }
+      }
+    },
     "join.scan": {
       "extractionState": "manual",
       "localizations": {
@@ -4234,6 +4319,23 @@
         }
       }
     },
+    "mission.delete.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the mission “%@”?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar a missão “%@”?"
+          }
+        }
+      }
+    },
     "mission.empty.text": {
       "extractionState": "manual",
       "localizations": {
@@ -4506,6 +4608,23 @@
         }
       }
     },
+    "mission.use.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your minutes wait for you: use them when the pause or the schedule ends."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os teus minutos esperam por ti: usa-os quando a pausa ou o horário acabar."
+          }
+        }
+      }
+    },
     "mission.waiting": {
       "extractionState": "manual",
       "localizations": {
@@ -4757,6 +4876,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ está bloqueado até às %@."
+          }
+        }
+      }
+    },
+    "notify.action.give": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar %@"
           }
         }
       }
@@ -5271,6 +5407,23 @@
         }
       }
     },
+    "pause.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause everyone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar todos"
+          }
+        }
+      }
+    },
     "pause.now": {
       "extractionState": "manual",
       "localizations": {
@@ -5301,6 +5454,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retomar"
+          }
+        }
+      }
+    },
+    "pause.resumeAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume everyone"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retomar todos"
           }
         }
       }
@@ -5607,6 +5777,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avisar à chegada"
+          }
+        }
+      }
+    },
+    "place.delete.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”? Arrival and departure alerts for it stop for every child."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar “%@”? Os avisos de chegada e saída deste lugar acabam para todas as crianças."
           }
         }
       }
@@ -6654,13 +6841,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The file has %d schedules and %d app groups. Limits and the web filter change too."
+            "value": "Schedules in the file: %d. App groups: %d. Limits and the web filter change too."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O ficheiro tem %d horários e %d grupos de aplicações. Os limites e o filtro web também mudam."
+            "value": "Horários no ficheiro: %d. Grupos de aplicações: %d. Os limites e o filtro web também mudam."
           }
         }
       }
@@ -6797,6 +6984,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dias"
+          }
+        }
+      }
+    },
+    "schedule.delete.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the schedule “%@”?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar o horário “%@”?"
           }
         }
       }
@@ -7028,13 +7232,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d chosen"
+            "value": "Chosen: %d"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d escolhidas"
+            "value": "Escolhidas: %d"
           }
         }
       }
@@ -7205,6 +7409,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modo demonstração"
+          }
+        }
+      }
+    },
+    "settings.demo.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore in demo mode?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explorar em modo demonstração?"
+          }
+        }
+      }
+    },
+    "settings.demo.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While the demo is open, this device does not receive your family's alerts. Leave it from the banner at the top."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto a demonstração estiver aberta, este dispositivo não recebe os alertas da tua família. Sais dela no aviso no topo."
           }
         }
       }
@@ -7664,6 +7902,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar histórico de localização"
+          }
+        }
+      }
+    },
+    "settings.retention.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep location history for %@ only? Anything older is erased now."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar o histórico de localização só %@? O que for mais antigo é apagado já."
+          }
+        }
+      }
+    },
+    "settings.retention.askNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop keeping location history? Everything but the latest position is erased now."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar de guardar o histórico de localização? Tudo menos a última posição é apagado já."
           }
         }
       }
@@ -8280,6 +8552,23 @@
         }
       }
     },
+    "sos.queued": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection: the alert goes as soon as there is one. In danger, call 112."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem ligação: o alerta segue assim que houver rede. Em perigo, liga 112."
+          }
+        }
+      }
+    },
     "sos.sent": {
       "extractionState": "manual",
       "localizations": {
@@ -8854,6 +9143,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem horários. A hora de dormir é um bom começo."
+          }
+        }
+      }
+    },
+    "time.schedules.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is the most schedules a device can follow (%d). Remove one to add another."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É o máximo de horários que um dispositivo consegue seguir (%d). Apaga um para juntar outro."
           }
         }
       }

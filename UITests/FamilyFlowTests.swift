@@ -227,4 +227,43 @@ final class FamilyFlowTests: XCTestCase {
         press(element("role-guardian"))
         expect(text("Join the family"))
     }
+
+    func testPausingEveryone() {
+        launch()
+        press(element("pause-everyone"))
+        press(text("For 30 minutes"))
+        expect(element("resume-demo-matilde"))
+        expect(element("resume-demo-tomas"))
+        press(element("resume-everyone"))
+        expect(element("pause-everyone"))
+    }
+
+    func testDeletingAPlaceAsksFirst() {
+        launch("-screen", "map")
+        press(element("add-place"))
+        let name = element("place-name")
+        press(name)
+        name.typeText("Swimming")
+        press(element("place-save"))
+        let place = element("place-Swimming")
+        press(place)
+        let delete = element("place-delete")
+        #if os(iOS)
+        // The button is at the end of the form, which only creates what is near the screen.
+        for _ in 0..<4 where !delete.exists { app.swipeUp() }
+        #endif
+        press(delete)
+        press(element("confirm-delete"))
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: place)
+        waitForExpectations(timeout: Self.patience)
+    }
+
+    func testKeepingLessHistoryNeedsThePIN() {
+        launch("-screen", "settings")
+        let picker = element("retention")
+        reveal(picker)
+        press(picker)
+        press(text("Do not keep"))
+        expect(element("pin-field"))
+    }
 }

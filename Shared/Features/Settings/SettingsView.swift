@@ -12,7 +12,7 @@ struct SettingsView: View {
 
     /// Actions that need the parent PIN first.
     private enum Protected: Identifiable, Equatable {
-        case changePIN, eraseHistory, unpair(Device), removeChild(ChildProfile), removeGuardian(Guardian), leaveFamily, eraseFamily, demo, chooseApps, permissions
+        case changePIN, eraseHistory, shortenHistory(Retention), unpair(Device), removeChild(ChildProfile), removeGuardian(Guardian), leaveFamily, eraseFamily, demo, chooseApps, permissions
         var id: String { "\(self)" }
         var needsConfirmation: Bool {
             switch self { case .changePIN, .demo, .chooseApps, .permissions: false; default: true }
@@ -57,7 +57,7 @@ struct SettingsView: View {
                     Button(t("settings.pin.change")) { ask(.changePIN) }
                     if let name = PINVault.biometryName { Toggle(t("settings.biometrics", name), isOn: $preferences.biometrics) }
                 }
-                HistorySection { ask(.eraseHistory) }
+                HistorySection { ask(.eraseHistory) } shorten: { ask(.shortenHistory($0)) }
                 FamilySection(remove: { ask(.removeChild($0)) }, unpair: { ask(.unpair($0)) })
                 GuardianSection { ask(.removeGuardian($0)) }
                 ContactSection()
@@ -86,7 +86,7 @@ struct SettingsView: View {
                     Button(t("demo.restart")) { model.enterDemo() }
                     Button(t("demo.leave")) { model.leaveDemo() }
                 } else {
-                    Button(t("welcome.demo")) { if isParent { model.enterDemo() } else { ask(.demo) } }
+                    Button(t("welcome.demo")) { if isParent { confirming = .demo } else { ask(.demo) } }
                 }
             }
             Section(t("settings.about")) {
@@ -107,9 +107,9 @@ struct SettingsView: View {
             if action.needsConfirmation { confirming = action } else { run(action) }
         }
         .confirmationDialog(question, isPresented: Binding { confirming != nil } set: { if !$0 { confirming = nil } }, titleVisibility: .visible) {
-            Button(t("common.confirm"), role: .destructive) { if let confirming { run(confirming) } }
+            Button(t("common.confirm"), role: confirming == .demo ? nil : .destructive) { if let confirming { run(confirming) } }
             Button(t("common.cancel"), role: .cancel) {}
-        } message: { Text(t("settings.irreversible")) }
+        } message: { Text(confirming == .demo ? t("settings.demo.text") : t("settings.irreversible")) }
         .alert(t("common.error"), isPresented: Binding { error != nil } set: { if !$0 { error = nil } }) { Button("OK") {} } message: { Text(error ?? "") }
         .sheet(isPresented: $changesPIN) { ChangePINView() }
         #if os(iOS)
@@ -124,6 +124,8 @@ struct SettingsView: View {
     private var question: String {
         switch confirming {
         case .eraseHistory: t("settings.eraseHistory.ask")
+        case .shortenHistory(let retention): retention == .none ? t("settings.retention.askNone") : t("settings.retention.ask", t("retention.\(retention.rawValue)"))
+        case .demo: t("settings.demo.ask")
         case .unpair(let device): t("settings.unpair.ask", device.name)
         case .removeChild(let child): t("settings.removeChild.ask", child.name)
         case .removeGuardian(let guardian): t("guardian.remove.ask", guardian.name)
@@ -143,6 +145,7 @@ struct SettingsView: View {
         switch action {
         case .changePIN: changesPIN = true
         case .eraseHistory: model.eraseLocationHistory()
+        case .shortenHistory(let retention): model.setRetention(retention)
         case .unpair(let device): model.unpair(device)
         case .removeChild(let child): model.removeChild(child)
         case .removeGuardian(let guardian): model.remove(guardian)
@@ -164,15 +167,20 @@ struct SettingsView: View {
 
 private struct HistorySection: View {
     let erase: () -> Void
+    /// A shorter period erases history at once, so it goes through the PIN and a confirmation like erasing does.
+    let shorten: (Retention) -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Section {
             let retention = model.family.family.retention
             Settled(value: retention) {
-                Picker(t("settings.retention"), selection: Binding { retention } set: { model.setRetention($0) }) {
+                Picker(t("settings.retention"), selection: Binding { retention } set: { value in
+                    if value.days < retention.days { shorten(value) } else { model.setRetention(value) }
+                }) {
                     ForEach(Retention.allCases, id: \.self) { Text(t("retention.\($0.rawValue)")).tag($0) }
                 }
+                .accessibilityIdentifier("retention")
             }
             Button(t("settings.eraseHistory"), role: .destructive) { erase() }
         } header: { Text(t("settings.privacy")) } footer: { Text(t("settings.privacy.help")) }
@@ -233,7 +241,7 @@ private struct ContactSection: View {
         Section {
             ForEach(model.family.family.contacts ?? []) { item in
                 LabeledContent {
-                    Button(t("settings.removeChild"), role: .destructive) { model.updateFamily { $0.contacts?.removeAll { $0.id == item.id } } }
+                    ConfirmedDelete(t("settings.removeChild"), question: t("contacts.remove.ask", item.name)) { model.updateFamily { $0.contacts?.removeAll { $0.id == item.id } } }
                         .accessibilityLabel(t("settings.removeNamed", item.name))
                 } label: {
                     Text(item.name)

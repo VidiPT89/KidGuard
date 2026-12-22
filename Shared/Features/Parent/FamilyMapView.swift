@@ -157,6 +157,7 @@ struct FamilyMapView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("place-\(place.name)")
             }
         }
         .card()
@@ -241,7 +242,7 @@ struct PlaceEditor: View {
                         SymbolPicker(symbols: Self.symbols, selection: $place.symbol, color: place.tint.color)
                         TintPicker(selection: $place.tint)
                     }
-                    if exists { Section { Button(t("common.delete"), role: .destructive) { model.delete(place); dismiss() } } }
+                    if exists { Section { ConfirmedDelete(t("common.delete"), question: t("place.delete.ask", place.name)) { model.delete(place); dismiss() }.accessibilityIdentifier("place-delete") } }
                 }
                 .formStyle(.grouped)
             }

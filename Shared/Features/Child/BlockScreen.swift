@@ -12,7 +12,6 @@ struct BlockScreen: View {
     @State private var isClosed = false
     @State private var isAsking = false
     @State private var reason = ""
-    @State private var askedAt: Date?
 
     var body: some View {
         ZStack {
@@ -45,9 +44,19 @@ struct BlockScreen: View {
         }
     }
 
+    /// The latest request for time in general, so the answer shows here: the curtain covers the rest of the app.
+    private var request: TimeRequest? {
+        guard let childID = model.session.childID else { return nil }
+        return model.family.requests(of: childID).filter { $0.groupID == nil && $0.asksReview != true && model.now.timeIntervalSince($0.createdAt) < RequestState.lifetime }.max { $0.createdAt < $1.createdAt }
+    }
+
     @ViewBuilder private var controls: some View {
-        if askedAt != nil {
+        let answer = request.map(model.state(of:))
+        if answer == .pending {
             Label(t("block.asked"), systemImage: "paperplane.fill").font(.headline).foregroundStyle(Theme.good)
+        } else if case .declined(let message)? = answer, !isAsking {
+            Text(message.isEmpty ? t("notify.declined") : message).font(.headline).multilineTextAlignment(.center)
+            Button { withAnimation(Theme.Motion.quick) { isAsking = true } } label: { Label(t("block.askAgain"), systemImage: "hourglass.badge.plus") }.buttonStyle(SoftButton())
         } else if isAsking {
             TextField(t("ask.reason"), text: $reason).textFieldStyle(.roundedBorder).onSubmit(send)
             Button(t("ask.send"), action: send).buttonStyle(PrimaryButton())
@@ -75,7 +84,7 @@ struct BlockScreen: View {
 
     private func send() {
         model.requestTime(group: nil, reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
-        withAnimation(Theme.Motion.quick) { askedAt = Date(); isAsking = false }
+        withAnimation(Theme.Motion.quick) { isAsking = false }
     }
 }
 

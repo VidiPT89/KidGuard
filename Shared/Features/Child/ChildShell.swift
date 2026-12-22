@@ -155,8 +155,15 @@ struct ChildShell: View {
                 Spacer()
                 Badge(text: t("mission.balance", balance), symbol: "star.circle.fill", color: Tint.amber.color).contentTransition(.numericText())
             }
-            if balance > 0, model.status(of: child).allowance != nil {
-                Button(t("mission.use", min(balance, 15))) { model.redeem(min(balance, 15)) }.buttonStyle(SoftButton(color: Theme.good, isWide: true))
+            let status = model.status(of: child)
+            if balance > 0, status.allowance != nil {
+                // A pause or a schedule comes before the day's time, so minutes spent now would be lost.
+                switch status.state {
+                case .free, .limitReached:
+                    Button(t("mission.use", min(balance, 15))) { model.redeem(min(balance, 15)) }.buttonStyle(SoftButton(color: Theme.good, isWide: true))
+                case .paused, .schedule:
+                    Text(t("mission.use.later")).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             }
             if missions.isEmpty {
                 EmptyState(mood: .party, title: t("child.missions.empty.title"), message: t("child.missions.empty.text"))
@@ -262,7 +269,7 @@ struct CheckInButton: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: sent ? "checkmark.circle.fill" : "hand.wave.fill").font(.title2).contentTransition(.symbolEffect(.replace))
-                Text(sent ? t("checkin.sent") : t("checkin.title")).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+                Text(sent ? (model.canReachFamily ? t("checkin.sent") : t("checkin.queued")) : t("checkin.title")).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
             }
             .foregroundStyle(Theme.good)
             .frame(maxWidth: .infinity, minHeight: 88)
@@ -295,7 +302,7 @@ struct SOSButton: View {
                 } else {
                     Text(verbatim: "SOS").font(.display(.title2, .black))
                 }
-                Text(sent ? t("sos.sent") : pressedAt == nil ? t("sos.hold") : t("sos.holding")).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
+                Text(sent ? sentText : pressedAt == nil ? t("sos.hold") : t("sos.holding")).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
             }
             .foregroundStyle(Theme.onFill)
             .padding(.horizontal, 6)
@@ -316,12 +323,15 @@ struct SOSButton: View {
         }.onEnded { _ in cancel() })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(t("sos.label"))
-        .accessibilityValue(sent ? t("sos.sent") : "")
+        .accessibilityValue(sent ? sentText : "")
         .accessibilityHint(t("sos.hold"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { send() }
         .accessibilityIdentifier("sos")
     }
+
+    /// Without a connection the alert waits on the device, and saying the parents know would not be true.
+    private var sentText: String { model.canReachFamily ? t("sos.sent") : t("sos.queued") }
 
     private func begin() {
         guard pressedAt == nil, timer == nil, !sent else { return }
@@ -347,7 +357,7 @@ struct SOSButton: View {
         model.sendSOS()
         withAnimation(Theme.Motion.spring) { sent = true; pressedAt = nil }
         Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(model.canReachFamily ? 4 : 8))
             withAnimation(Theme.Motion.smooth) { sent = false }
         }
     }

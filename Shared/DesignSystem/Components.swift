@@ -500,3 +500,25 @@ enum EventText {
         }
     }
 }
+
+/// A delete that asks first: one stray tap should not wipe out what a parent or a child put together.
+struct ConfirmedDelete<Label: View>: View {
+    let question: String
+    let action: () -> Void
+    @ViewBuilder var label: () -> Label
+    @State private var asks = false
+
+    var body: some View {
+        Button(role: .destructive) { asks = true } label: { label() }
+            .confirmationDialog(question, isPresented: $asks, titleVisibility: .visible) {
+                Button(t("common.delete"), role: .destructive, action: action).accessibilityIdentifier("confirm-delete")
+                Button(t("common.cancel"), role: .cancel) {}
+            }
+    }
+}
+
+extension ConfirmedDelete where Label == Text {
+    init(_ title: String, question: String, action: @escaping () -> Void) {
+        self.init(question: question, action: action) { Text(title) }
+    }
+}
