@@ -134,16 +134,17 @@ public enum DemoFamily {
         reading(tomas, Coordinate(41.15488, -8.64345), ago(6), 14)
 
         func mission(_ id: String, _ child: String, _ title: String, _ symbol: String, _ minutes: Int, created: Date,
-                     done: Date? = nil, approved: Date? = nil) {
-            var item = Mission(id: id, childID: child, title: say(title), symbol: symbol, minutes: minutes, createdAt: created)
+                     done: Date? = nil, approved: Date? = nil, repeats: Set<Weekday>? = nil) {
+            let first = repeats.flatMap { MissionBoard.firstDay(of: $0, from: created, calendar: calendar) }.map { max($0, created) }
+            var item = Mission(id: id, childID: child, title: say(title), symbol: symbol, minutes: minutes, createdAt: created, repeats: repeats, availableFrom: first)
             if let approved { item.verdict = .approved; item.decidedAt = approved; item.updatedAt = approved }
             add(item)
             if let done { add(MissionReport(missionID: id, updatedAt: done)) }
         }
-        mission("m1", matilde, "Tidy the bedroom", "bed.double.fill", 15, created: at(7, 0), done: ago(35))
+        mission("m1", matilde, "Tidy the bedroom", "bed.double.fill", 15, created: at(7, 0), done: ago(35), repeats: Set(Weekday.allCases))
         mission("m2", matilde, "Read for 20 minutes", "book.fill", 20, created: at(7, 1))
         mission("m3", matilde, "Water the plants", "leaf.fill", 10, created: at(9, 0, daysAgo: 1), done: at(18, 0, daysAgo: 1), approved: at(19, 0, daysAgo: 1))
-        mission("t1", tomas, "Walk the dog", "dog.fill", 15, created: at(7, 0))
+        mission("t1", tomas, "Walk the dog", "dog.fill", 15, created: at(7, 0), repeats: Weekday.schoolDays)
         mission("t2", tomas, "Take out the recycling", "arrow.3.trianglepath", 15, created: at(9, 0, daysAgo: 1), done: at(19, 0, daysAgo: 1), approved: at(20, 0, daysAgo: 1))
 
         add(TimeRequest(id: "demo-request-1", childID: matilde, minutes: 15, reason: say("I am almost at the end of the level!"), createdAt: ago(3)))

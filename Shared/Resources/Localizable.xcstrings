@@ -2313,6 +2313,23 @@
         }
       }
     },
+    "date.tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amanhã"
+          }
+        }
+      }
+    },
     "date.yesterday": {
       "extractionState": "manual",
       "localizations": {
@@ -4336,6 +4353,23 @@
         }
       }
     },
+    "mission.delete.series": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”? It will no longer come back."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar “%@”? Deixa de voltar."
+          }
+        }
+      }
+    },
     "mission.empty.text": {
       "extractionState": "manual",
       "localizations": {
@@ -4383,6 +4417,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Missão para %@"
+          }
+        }
+      }
+    },
+    "mission.from": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volta: %@"
           }
         }
       }
@@ -4536,6 +4587,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Por fazer"
+          }
+        }
+      }
+    },
+    "mission.repeats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeats"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repete"
+          }
+        }
+      }
+    },
+    "mission.repeats.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once approved, it comes back on its next day."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de aprovada, volta no dia seguinte da lista."
+          }
+        }
+      }
+    },
+    "mission.repeats.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeats: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repete: %@"
+          }
+        }
+      }
+    },
+    "mission.repeats.never": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only once"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só uma vez"
+          }
+        }
+      }
+    },
+    "mission.repeats.once": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done once and it is over."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faz-se uma vez e acaba."
           }
         }
       }

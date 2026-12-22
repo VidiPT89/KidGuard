@@ -93,11 +93,22 @@ public struct Mission: Syncable {
     public var verdict: Verdict?
     public var decidedAt: Date?
     public var updatedAt: Date
+    /// The days a repeating mission comes back on. Nil or empty: done once.
+    public var repeats: Set<Weekday>?
+    /// A repeated mission waits for its day before it can be done.
+    public var availableFrom: Date?
+    /// The first mission of a repeating series, shared by every copy.
+    public var seriesID: String?
 
-    public init(id: String = UUID().uuidString, childID: String, title: String, symbol: String, minutes: Int, createdAt: Date) {
+    public init(id: String = UUID().uuidString, childID: String, title: String, symbol: String, minutes: Int, createdAt: Date,
+                repeats: Set<Weekday>? = nil, availableFrom: Date? = nil, seriesID: String? = nil) {
         self.id = id; self.childID = childID; self.title = title; self.symbol = symbol
         self.minutes = minutes; self.createdAt = createdAt; self.updatedAt = createdAt
+        self.repeats = repeats?.isEmpty == true ? nil : repeats
+        self.availableFrom = availableFrom; self.seriesID = seriesID
     }
+
+    public func isAvailable(at now: Date) -> Bool { availableFrom.map { now >= $0 } ?? true }
 }
 
 /// Extra minutes given for one day, for everything or for a single group.

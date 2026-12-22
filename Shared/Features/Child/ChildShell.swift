@@ -147,7 +147,9 @@ struct ChildShell: View {
     // MARK: Missions
 
     private func missions(_ child: ChildProfile) -> some View {
+        // What can be done now comes first; a repeated mission waiting for its day goes last.
         let missions = model.family.missions(of: child.id).filter { model.family.state(of: $0) != .approved }
+            .sorted { $0.isAvailable(at: model.now) && !$1.isAvailable(at: model.now) }
         let balance = model.family.balance(of: child.id)
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
             Row {
@@ -177,7 +179,9 @@ struct ChildShell: View {
                         Text(state == .returned ? t("child.mission.again") : t("mission.worth", mission.minutes)).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     Spacer(minLength: 0)
-                    if state == .waiting {
+                    if let day = mission.availableFrom, !mission.isAvailable(at: model.now) {
+                        Badge(text: Format.day(day, now: model.now), symbol: "calendar", color: Theme.secondary)
+                    } else if state == .waiting {
                         Badge(text: t("child.mission.waiting"), symbol: "clock", color: Theme.trust)
                     } else {
                         Button(t("child.mission.done")) { model.report(mission) }.buttonStyle(SoftButton(color: Theme.good)).accessibilityIdentifier("done-\(mission.id)")

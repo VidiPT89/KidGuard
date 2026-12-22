@@ -386,8 +386,10 @@ final class AppModel {
     func save(_ mission: Mission) { commit(stamped(mission)) }
     func delete(_ mission: Mission) { remove([(.mission, mission.id)] + (family.reports[mission.id] == nil ? [] : [(.missionReport, mission.id)])) }
 
-    func addMission(childID: String, title: String, symbol: String, minutes: Int) {
-        commit(Mission(childID: childID, title: title, symbol: symbol, minutes: minutes, createdAt: clock))
+    func addMission(childID: String, title: String, symbol: String, minutes: Int, repeats: Set<Weekday> = []) {
+        // A school-days mission made on a Saturday waits for Monday.
+        let first = repeats.isEmpty ? nil : MissionBoard.firstDay(of: repeats, from: clock, calendar: calendar).map { max($0, clock) }
+        commit(Mission(childID: childID, title: title, symbol: symbol, minutes: minutes, createdAt: clock, repeats: repeats, availableFrom: first))
     }
 
     func decide(_ mission: Mission, approve: Bool) {
@@ -395,6 +397,12 @@ final class AppModel {
         decided.verdict = approve ? .approved : .returned
         decided.decidedAt = clock
         commit(stamped(decided))
+        // A repeating mission comes back for its next day. Its identifier names the day, so a second parent
+        // approving at the same time makes the very same copy instead of another.
+        // It keeps its own date instead of now, so it never wins over the copy another parent already approved.
+        if approve, let next = MissionBoard.next(after: mission, now: clock, calendar: calendar), family.missions[next.id] == nil {
+            if let record = try? SyncRecord(next), family.apply(record) { sync?.send([record]); changed() }
+        }
         if approve { celebrate(.missionApproved(mission.title, mission.minutes)) }
     }
 

@@ -266,4 +266,27 @@ final class FamilyFlowTests: XCTestCase {
         press(text("Do not keep"))
         expect(element("pin-field"))
     }
+
+    func testChangingAScheduleJustForToday() {
+        launch("-screen", "time")
+        let change = element("today-m-bed")
+        reveal(change)
+        press(change)
+        press(text("Not today"))
+        press(element("today-save"))
+        let label = element("today-label-m-bed")
+        reveal(label)
+        expect(label)
+        // The line is read together with the rest of the schedule's row.
+        XCTAssertTrue(label.label.contains("Not today"), label.label)
+    }
+
+    func testARepeatingMissionComesBackTomorrow() {
+        launch("-screen", "missions")
+        press(element("approve-m1"))
+        // The approved copy and the next day's one: "Back: Tomorrow" on the new one.
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Back: Tomorrow")).firstMatch
+        reveal(next)
+        expect(next)
+    }
 }

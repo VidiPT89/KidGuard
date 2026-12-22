@@ -429,6 +429,7 @@ enum Format {
         let calendar = Calendar.current
         if calendar.isDate(date, inSameDayAs: now) { return t("date.today") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return t("date.yesterday") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return t("date.tomorrow") }
         let text = date.formatted(Date.FormatStyle(locale: locale).weekday(.wide).day().month(.wide))
         return text.prefix(1).uppercased() + text.dropFirst()
     }

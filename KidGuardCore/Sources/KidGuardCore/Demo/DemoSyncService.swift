@@ -86,6 +86,7 @@ public final class DemoSyncService: SyncService {
             approved.decidedAt = self.now()
             approved.updatedAt = self.now()
             self.emit(approved)
+            if let next = MissionBoard.next(after: mission, now: self.now(), calendar: .current) { self.emit(next) }
         }
     }
 
