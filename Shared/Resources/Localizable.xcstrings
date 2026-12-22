@@ -9912,6 +9912,57 @@
         }
       }
     },
+    "widget.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltam %@"
+          }
+        }
+      }
+    },
+    "widget.lock.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KidGuard"
+          }
+        }
+      }
+    },
+    "widget.lock.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time left, or requests waiting for you."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O tempo que falta, ou os pedidos à tua espera."
+          }
+        }
+      }
+    },
     "widget.name": {
       "extractionState": "manual",
       "localizations": {
@@ -9925,6 +9976,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tempo restante"
+          }
+        }
+      }
+    },
+    "widget.noRequests": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No requests"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem pedidos"
+          }
+        }
+      }
+    },
+    "widget.requests": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests: %d"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedidos: %d"
+          }
+        }
+      }
+    },
+    "widget.requests.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open KidGuard to see requests"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre a KidGuard para ver os pedidos"
           }
         }
       }

@@ -899,8 +899,11 @@ final class AppModel {
             let status = status(of: child)
             return .init(id: child.id, name: child.name, tint: child.tint, remaining: status.remaining, progress: status.progress, isBlocked: status.isBlocked)
         }
-        guard items != lastSnapshot?.children else { return }
-        let snapshot = WidgetSnapshot(children: items, updatedAt: clock)
+        let pending = session.role == .child ? nil : pendingRequests.count
+        // Rewritten now and then even when nothing changed, so the widgets can tell current from old.
+        if let lastSnapshot, items == lastSnapshot.children, pending == lastSnapshot.pending,
+           clock.timeIntervalSince(lastSnapshot.updatedAt) < 15 * 60 { return }
+        let snapshot = WidgetSnapshot(children: items, updatedAt: clock, pending: pending)
         lastSnapshot = snapshot
         try? store.save(snapshot, to: WidgetSnapshot.file)
         WidgetCenter.shared.reloadAllTimelines()

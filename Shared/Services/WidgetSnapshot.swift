@@ -15,4 +15,6 @@ struct WidgetSnapshot: Codable, Equatable {
     static let file = "widget"
     var children: [Child]
     var updatedAt: Date
+    /// Requests waiting for an answer, on a parent's device only. Nil on a child's.
+    var pending: Int?
 }
